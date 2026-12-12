@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucky or Yucky</title>
+<meta name="claude:search" content="Lucky or Yucky: a light browser game in Hebrew. Each round the player picks one of three closed curtains, boxes, gifts or sheet-covered objects, judging only by size, weight, wrapping, smell and sound. A chosen avatar gets the prize: it eats food, spits out gross things, wears clothes and rides vehicles, and its face shows joy or disgust. Twenty rounds or until the mood meter hits zero or a hundred.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- start -->
+<section id="s-start" class="screen on">
+  <div class="title-card">
+    <h1 class="logo"><span class="lk">Lucky</span> <small>or</small> <span class="yk">Yucky</span></h1>
+    <p class="tag">שלוש אפשרויות. פרס אחד. אין לדעת מה בפנים.</p>
+    <div class="start-boxes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button class="btn big" id="b-play">בואו נשחק</button>
+    <button class="btn ghost" id="b-album1">האלבום שלי</button>
+    <p class="best" id="best1"></p>
+  </div>
+</section>
+
+<!-- pick a character -->
+<section id="s-pick" class="screen">
+  <h2>מי יקבל את הפרסים?</h2>
+  <div class="char-grid" id="char-grid"></div>
+</section>
+
+<!-- customize -->
+<section id="s-custom" class="screen">
+  <h2>רגע לפני שמתחילים</h2>
+  <div class="custom">
+    <div class="av av-preview" id="av-preview" data-face="happy"></div>
+    <div class="custom-form">
+      <label for="in-name">איך קוראים לדמות?</label>
+      <input id="in-name" maxlength="14" autocomplete="off">
+      <span class="lbl" id="sw-lbl">צבע</span>
+      <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="sw-lbl"></div>
+      <div class="row">
+        <button class="btn big" id="b-go">יאללה!</button>
+        <button class="btn ghost" id="b-back">דמות אחרת</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- game -->
+<section id="s-game" class="screen">
+  <header class="hud">
+    <div class="round" id="round">סבב 1/20</div>
+    <div class="meter" role="meter" aria-label="מצב רוח" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="meter">
+      <span class="m-ico" aria-hidden="true">😖</span>
+      <span class="m-bar"><i id="m-fill"></i><b id="m-num">50</b></span>
+      <span class="m-ico" aria-hidden="true">😁</span>
+    </div>
+    <button class="icon-btn" id="b-mute" aria-label="השתקה" aria-pressed="false">🔊</button>
+  </header>
+
+  <div class="arena">
+    <div class="avatar-zone">
+      <div class="bubble" id="bubble" aria-live="polite"></div>
+      <div class="av av-game" id="av-game" data-face="neutral"></div>
+      <div class="nametag" id="nametag"></div>
+    </div>
+    <div class="pick-zone">
+      <div class="sign" id="sign"><span id="sign-t">סבב ארוחת ערב</span></div>
+      <div class="conts" id="conts"></div>
+      <div class="actions">
+        <p class="prompt" id="prompt"></p>
+        <button class="btn" id="b-this" hidden>זה!</button>
+        <button class="btn next" id="b-next" hidden><span>המשך</span><i id="next-bar"></i></button>
+      </div>
+    </div>
+  </div>
+  <div id="fly-layer" aria-hidden="true"></div>
+</section>
+
+<!-- end -->
+<section id="s-end" class="screen">
+  <div class="end">
+    <div class="end-av">
+      <div class="av av-end" id="av-end" data-face="happy"></div>
+      <div class="nametag" id="end-name"></div>
+    </div>
+    <div class="end-text">
+      <h2 id="end-title"></h2>
+      <p id="end-sub"></p>
+      <ul class="stats" id="end-stats"></ul>
+      <div class="got" id="end-got"></div>
+      <div class="row">
+        <button class="btn big" id="b-again">עוד משחק</button>
+        <button class="btn ghost" id="b-other">דמות אחרת</button>
+        <button class="btn ghost" id="b-album2">האלבום שלי</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- album -->
+<dialog id="album">
+  <div class="album-head">
+    <h2>האלבום שלי</h2>
+    <p id="album-count"></p>
+    <button class="icon-btn" id="b-album-x" aria-label="סגירה">✕</button>
+  </div>
+  <div class="album-grid" id="album-grid"></div>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/containers.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

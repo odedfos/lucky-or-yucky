@@ -1,0 +1,469 @@
+/* Lucky or Yucky – game flow. */
+(function () {
+  const L = window.LOY;
+  const $ = id => document.getElementById(id);
+  const rnd = n => Math.floor(Math.random() * n);
+  const pick = a => a[rnd(a.length)];
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T = ms => reduced ? Math.min(ms, 250) : ms;
+
+  /* ---------- storage ---------- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('loy.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('loy.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- state ---------- */
+  const st = {
+    cfg: store.get('cfg', { char: 'meerkat', name: 'סוריקטה', color: null }),
+    mood: 50, round: 0, lastCat: null, recent: [],
+    items: [], hints: [], type: null, phase: 'idle', inspected: -1,
+    got: [], counts: { good: 0, bad: 0, silly: 0 }, peak: 50, low: 50
+  };
+  let lastPointer = 'mouse';
+  let nextTimer = null, nextResolve = null;
+
+  /* ---------- screens ---------- */
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    window.scrollTo(0, 0);
+  }
+
+  function lineFor(it) {
+    const c = L.charById(st.cfg.char);
+    return Array.isArray(it.line) ? it.line[c.g === 'f' ? 1 : 0] : it.line;
+  }
+
+  /* ---------- avatars ---------- */
+  function drawAv(el, cfg) { el.innerHTML = L.avatarSVG(cfg); }
+  function setFace(el, face) { el.dataset.face = face; }
+  function setFx(el, list) {
+    el.classList.remove('fx-on-cloud', 'fx-on-stink', 'fx-on-sparkle', 'fx-on-boom');
+    (list || []).forEach(f => el.classList.add('fx-on-' + f));
+  }
+  function setAnim(el, a) {
+    el.classList.remove('a-hop', 'a-shake', 'a-slump', 'a-slip', 'a-spin');
+    if (a) { void el.offsetWidth; el.classList.add('a-' + a); }
+  }
+  function setHome(el, it) {
+    el.classList.toggle('home', !!it);
+    if (it) el.style.setProperty('--home', `url(${it.bg})`);
+  }
+  function idleFace() { return st.mood >= 70 ? 'happy' : st.mood <= 30 ? 'sad' : 'neutral'; }
+
+  /* ---------- start ---------- */
+  function refreshBest() {
+    const b = store.get('best', null), n = store.get('album', []).length;
+    $('best1').textContent = b == null ? '' : `השיא שלך: מצב רוח ${b} · באלבום ${n} מתוך ${L.ITEMS.length} פרסים`;
+  }
+
+  /* ---------- character pick ---------- */
+  function buildPick() {
+    $('char-grid').innerHTML = L.CHARS.map(c =>
+      `<button class="char" data-id="${c.id}"><span class="av av-mini" data-face="happy">${L.avatarSVG({ char: c.id })}</span><b>${c.name}</b></button>`
+    ).join('');
+  }
+  $('char-grid').addEventListener('click', e => {
+    const b = e.target.closest('.char'); if (!b) return;
+    L.sfx('tap');
+    const c = L.charById(b.dataset.id);
+    st.cfg = { char: c.id, name: c.name, color: null };
+    openCustom();
+  });
+
+  /* ---------- customize ---------- */
+  function swatchKind(c) { return c.kind === 'human' ? 'human' : c.kind === 'parrot' ? 'parrot' : c.kind === 'meerkat' ? 'meerkat' : 'animal'; }
+  function openCustom() {
+    const c = L.charById(st.cfg.char);
+    $('in-name').value = st.cfg.name || c.name;
+    $('sw-lbl').hidden = $('swatches').hidden = !!c.img;
+    $('sw-lbl').textContent = c.kind === 'human' ? 'צבע חולצה' : c.kind === 'parrot' ? 'צבע נוצות' : 'צבע פרווה';
+    const list = [c.top].concat(L.SWATCHES[swatchKind(c)].filter(x => x !== c.top)).slice(0, 7);
+    const cur = st.cfg.color || c.top;
+    $('swatches').innerHTML = list.map((col, i) =>
+      `<button class="sw" role="radio" aria-checked="${col === cur}" aria-label="צבע ${i + 1}" data-c="${col}" style="--c:${col}"></button>`).join('');
+    drawAv($('av-preview'), st.cfg);
+    show('s-custom');
+    setTimeout(() => $('in-name').focus({ preventScroll: true }), 50);
+  }
+  $('swatches').addEventListener('click', e => {
+    const b = e.target.closest('.sw'); if (!b) return;
+    L.sfx('tap');
+    st.cfg.color = b.dataset.c;
+    $('swatches').querySelectorAll('.sw').forEach(s => s.setAttribute('aria-checked', s === b));
+    drawAv($('av-preview'), st.cfg);
+    setAnim($('av-preview'), 'hop');
+  });
+  $('in-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('b-go').click(); });
+  $('b-back').onclick = () => { L.sfx('tap'); show('s-pick'); };
+  $('b-go').onclick = () => {
+    L.unlockAudio(); L.sfx('tap');
+    st.cfg.name = $('in-name').value.trim() || L.charById(st.cfg.char).name;
+    store.set('cfg', { char: st.cfg.char, name: st.cfg.name, color: st.cfg.color });
+    newGame();
+  };
+
+  /* ---------- game ---------- */
+  function newGame() {
+    Object.assign(st, { mood: 50, round: 0, lastCat: null, recent: [], got: [], counts: { good: 0, bad: 0, silly: 0 }, peak: 50, low: 50 });
+    st.cfg.worn = {}; st.cfg.soot = false; st.cfg.tint = null; st.home = null; st.homeCount = 0;
+    setHome($('av-game').parentElement, null);
+    const av = $('av-game');
+    drawAv(av, st.cfg); setFace(av, 'neutral'); setFx(av, []);
+    $('nametag').textContent = st.cfg.name;
+    setMood(0, true);
+    show('s-game');
+    nextRound();
+  }
+
+  function setMood(d, silent) {
+    st.mood = Math.max(0, Math.min(100, st.mood + d));
+    st.peak = Math.max(st.peak, st.mood); st.low = Math.min(st.low, st.mood);
+    $('m-fill').style.width = st.mood + '%';
+    $('m-num').textContent = st.mood;
+    $('meter').setAttribute('aria-valuenow', st.mood);
+    $('meter').style.setProperty('--hue', Math.round(st.mood * 1.2));
+    if (!silent && d) {
+      const f = document.createElement('span');
+      f.className = 'delta ' + (d > 0 ? 'up' : 'down');
+      f.textContent = (d > 0 ? '+' : '') + d;
+      $('meter').appendChild(f);
+      setTimeout(() => f.remove(), 1600);
+    }
+  }
+
+  function chooseItems(cat) {
+    const pool = shuffle(L.ITEMS.filter(i => i.cat === cat && !st.recent.includes(i.id)));
+    const full = pool.length >= 3 ? pool : shuffle(L.ITEMS.filter(i => i.cat === cat));
+    const good = full.filter(i => i.type === 'good'), notGood = full.filter(i => i.type !== 'good');
+    // usually one good and one not-good, then anything
+    const out = [];
+    if (good.length && Math.random() < .9) out.push(good[0]);
+    if (notGood.length && Math.random() < .9) out.push(notGood[0]);
+    for (const i of full) { if (out.length >= 3) break; if (!out.includes(i)) out.push(i); }
+    return shuffle(out);
+  }
+
+  function makeHint(it) {
+    const honest = Math.random() < .7;
+    const other = v => pick([1, 2, 3].filter(x => x !== v));
+    const qTrue = { good: 'fancy', bad: 'shabby', silly: 'weird' }[it.type];
+    const r = Math.random();
+    const q = r < .6 ? qTrue : r < .78 ? 'plain' : pick(['fancy', 'shabby', 'weird'].filter(x => x !== qTrue));
+    return {
+      size: honest || Math.random() < .5 ? it.size : other(it.size),
+      wt: Math.random() < .7 ? it.wt : other(it.wt),
+      q,
+      smelly: it.tags.includes('smelly') ? Math.random() < .85 : Math.random() < .08,
+      hot: it.tags.includes('hot') && Math.random() < .85,
+      sound: it.tags.find(t => ['rattle', 'slosh', 'squeak', 'tick'].includes(t))
+    };
+  }
+
+  function nextRound() {
+    st.round++;
+    const cats = Object.keys(L.THEMES).filter(c => c !== st.lastCat && !(c === 'home' && st.homeCount >= 2));
+    const cat = pick(cats); st.lastCat = cat;
+    if (cat === 'home') st.homeCount++;
+    st.type = pick(['curtain', 'box', 'gift', 'sheet']);
+    st.items = chooseItems(cat);
+    st.recent = st.recent.concat(st.items.map(i => i.id)).slice(-9);
+    st.hints = st.items.map(makeHint);
+    st.inspected = -1;
+    st.phase = 'choose';
+
+    $('round').textContent = `סבב ${st.round}/${L.ROUNDS}`;
+    $('sign-t').textContent = L.THEMES[cat];
+    const sign = $('sign'); sign.classList.remove('swing'); void sign.offsetWidth; sign.classList.add('swing');
+    $('conts').className = 'conts t-' + st.type;
+    $('conts').innerHTML = st.items.map((it, i) => L.containerHTML(st.type, st.hints[i], it, i)).join('');
+    $('b-this').hidden = true; $('b-next').hidden = true;
+    $('prompt').textContent = lastPointer === 'touch'
+      ? 'געו כדי לבדוק, ושוב כדי לבחור'
+      : 'רחפו מעל כדי לבדוק, ולחצו כדי לבחור';
+    $('bubble').classList.remove('on');
+    const av = $('av-game');
+    setFace(av, idleFace()); setFx(av, []); setAnim(av, null);
+  }
+
+  /* inspect = wobble + hint + sound */
+  function inspect(i, withSound = true) {
+    if (st.phase !== 'choose') return;
+    const conts = [...$('conts').children];
+    conts.forEach((c, j) => c.classList.toggle('inspect', j === i));
+    if (i < 0) { st.inspected = -1; $('b-this').hidden = true; return; }
+    const el = conts[i];
+    el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob');
+    if (withSound && st.inspected !== i) {
+      const h = st.hints[i];
+      h.sound ? L.sfx(h.sound) : L.sfx('wobble');
+    }
+    st.inspected = i;
+    $('b-this').hidden = false;
+  }
+
+  const conts = $('conts');
+  document.addEventListener('pointerdown', e => { lastPointer = e.pointerType === 'mouse' ? 'mouse' : (e.pointerType || 'mouse'); }, true);
+  conts.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const b = e.target.closest('.cont'); if (b) inspect(+b.dataset.i);
+  });
+  conts.addEventListener('focusin', e => {
+    const b = e.target.closest('.cont'); if (b && lastPointer === 'mouse') inspect(+b.dataset.i);
+  });
+  conts.addEventListener('click', e => {
+    const b = e.target.closest('.cont'); if (!b || st.phase !== 'choose') return;
+    L.unlockAudio();
+    const i = +b.dataset.i;
+    if (lastPointer === 'mouse' || st.inspected === i) choose(i);
+    else inspect(i);
+  });
+  $('b-this').onclick = () => { if (st.inspected >= 0) choose(st.inspected); };
+
+  /* ---------- flying items ---------- */
+  function fly(fromEl, toRect, opt = {}) {
+    const a = fromEl.getBoundingClientRect();
+    const img = document.createElement('img');
+    img.src = opt.src || fromEl.src; img.className = 'flyer'; img.alt = '';
+    const w = a.width, h = a.height;
+    Object.assign(img.style, { left: a.left + 'px', top: a.top + 'px', width: w + 'px', height: h + 'px' });
+    $('fly-layer').appendChild(img);
+    const tw = opt.size ? opt.size : Math.max(24, Math.min(toRect.width, toRect.height) * 1.1);
+    const sc = tw / Math.max(w, h);
+    const dx = toRect.left + toRect.width / 2 - (a.left + w / 2);
+    const dy = toRect.top + toRect.height / 2 - (a.top + h / 2);
+    const lift = reduced ? 0 : -Math.max(80, Math.abs(dx) * .4);
+    const anim = img.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0)' },
+      { transform: `translate(${dx * .5}px,${dy * .5 + lift}px) scale(${(1 + sc) / 2}) rotate(${opt.spin ? 200 : 8}deg)`, offset: .5 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(${opt.spin ? 360 : 0}deg)` }
+    ], { duration: T(opt.ms || 800), easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+    return anim.finished.then(() => img);
+  }
+
+  function anim(el, frames, ms, easing = 'ease-in-out') {
+    return el.animate(frames, { duration: T(ms), easing, fill: 'forwards' }).finished;
+  }
+
+  function say(text, cls) {
+    const b = $('bubble');
+    b.className = 'bubble on ' + (cls || '');
+    b.textContent = text;
+  }
+
+  /* ---------- choosing & reacting ---------- */
+  async function choose(i) {
+    if (st.phase !== 'choose') return;
+    st.phase = 'reveal';
+    L.sfx('tap');
+    const conts = [...$('conts').children];
+    conts.forEach((c, j) => { c.classList.toggle('chosen', j === i); c.classList.toggle('dim', j !== i); c.classList.remove('inspect'); });
+    $('b-this').hidden = true; $('prompt').textContent = '';
+    const el = conts[i], it = st.items[i];
+    await wait(T(350));
+    el.classList.add('open');
+    L.sfx('open');
+    if (it.type === 'good') el.classList.add('party');
+    await wait(T(900));
+    say(it.name, 'label');
+    await react(it, el.querySelector('.prize'));
+    st.got.push(it.id); st.counts[it.type]++;
+    const album = store.get('album', []);
+    if (!album.includes(it.id)) { album.push(it.id); store.set('album', album); }
+
+    // what you missed
+    await wait(T(500));
+    conts.forEach((c, j) => { if (j !== i) { c.classList.remove('dim'); c.classList.add('open', 'missed'); } });
+    if (conts.length > 1) L.sfx('open');
+    st.phase = 'react';
+    const over = st.round >= L.ROUNDS || st.mood <= 0 || st.mood >= 100;
+    await waitNext(over ? 'לסיכום' : 'המשך');
+    if (over) endGame(); else nextRound();
+  }
+
+  function waitNext(label) {
+    const b = $('b-next');
+    b.querySelector('span').textContent = label;
+    b.hidden = false;
+    const bar = $('next-bar');
+    bar.style.transition = 'none'; bar.style.width = '0%';
+    void bar.offsetWidth;
+    bar.style.transition = 'width 10s linear'; bar.style.width = '100%';
+    setTimeout(() => b.focus({ preventScroll: true }), 30);
+    return new Promise(res => {
+      nextResolve = () => { clearTimeout(nextTimer); nextResolve = null; b.hidden = true; res(); };
+      nextTimer = setTimeout(() => nextResolve && nextResolve(), 10000);
+    });
+  }
+  $('b-next').onclick = () => { L.sfx('tap'); nextResolve && nextResolve(); };
+
+  async function react(it, prizeEl) {
+    const av = $('av-game');
+    const line = lineFor(it);
+    const sound = { good: 'good', bad: 'bad', silly: 'silly' }[it.type];
+    prizeEl.style.visibility = 'hidden';
+
+    if (it.act === 'eat' || it.act === 'drink' || it.act === 'spicy' || it.act === 'potion') {
+      const img = await fly(prizeEl, L.anchorRect(av, 'mouth'), { size: 58 });
+      setFace(av, 'chew');
+      if (it.act === 'drink' || it.act === 'potion') L.sfx('gulp'); else L.sfx('chomp');
+      await anim(img, [
+        { transform: getComputedStyle(img).transform, clipPath: 'inset(0 0 0 0)' },
+        { transform: getComputedStyle(img).transform + ' scale(.6)', clipPath: 'inset(0 0 0 40%)', offset: .5 },
+        { transform: getComputedStyle(img).transform + ' scale(.2)', clipPath: 'inset(0 0 0 80%)', opacity: 0 }
+      ], 900);
+      img.remove();
+      if (it.act === 'spicy') {
+        setFace(av, 'spicy'); setAnim(av, 'shake'); L.sfx('bad');
+        say(line, 'bad');
+      } else if (it.act === 'potion') {
+        L.sfx('magic');
+        st.cfg.tint = pick(['#22c55e', '#a855f7', '#06b6d4', '#f43f5e', '#facc15']);
+        drawAv(av, st.cfg); setFace(av, 'shock'); setAnim(av, 'spin'); setFx(av, ['sparkle']);
+        say(line, 'silly');
+      } else if (it.type === 'bad') {
+        await wait(T(250));
+        setFace(av, 'gross'); setAnim(av, 'shake');
+        const how = pick(['spit', 'throw', 'burp']);
+        if (how === 'burp') {
+          setFace(av, 'burp'); L.sfx('burp'); say('בווווררררפ!', 'burp');
+          await wait(T(1100)); setFace(av, 'gross'); say(line, 'bad');
+        } else {
+          const m = L.anchorRect(av, 'mouth');
+          const out = document.createElement('img');
+          out.src = it.img; out.className = 'flyer'; out.alt = '';
+          Object.assign(out.style, { left: (m.left - 16) + 'px', top: (m.top - 16) + 'px', width: '40px', height: '40px' });
+          $('fly-layer').appendChild(out);
+          L.sfx('spit');
+          say(how === 'spit' ? 'פטוּ!' : 'עוף מפה!', 'bad');
+          const dir = m.left > innerWidth / 2 ? 1 : -1;
+          await anim(out, [
+            { transform: 'translate(0,0) scale(.6) rotate(0)' },
+            { transform: `translate(${dir * 140}px,${how === 'throw' ? -180 : -40}px) scale(1.1) rotate(${dir * 300}deg)`, offset: .45 },
+            { transform: `translate(${dir * 260}px,${innerHeight}px) scale(1) rotate(${dir * 700}deg)` }
+          ], 1100, 'cubic-bezier(.3,.1,.6,1)');
+          out.remove();
+          say(line, 'bad');
+        }
+        L.sfx('bad');
+        setFx(av, it.tags.includes('smelly') ? ['stink', 'cloud'] : ['cloud']);
+      } else if (it.type === 'silly') {
+        setFace(av, 'shock'); setAnim(av, 'shake'); L.sfx('silly'); say(line, 'silly');
+      } else {
+        setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); say(line, 'good');
+      }
+    } else if (it.act === 'bomb') {
+      await fly(prizeEl, L.anchorRect(av, 'hand'), { ms: 700 }).then(async img => {
+        L.sfx('tick'); setFace(av, 'shock');
+        await anim(img, [{ transform: getComputedStyle(img).transform }, { transform: getComputedStyle(img).transform + ' scale(1.3)' }], 900, 'ease-in');
+        img.remove();
+      });
+      setFx(av, ['boom']); L.sfx('boom');
+      st.cfg.soot = true; drawAv(av, st.cfg); setFace(av, 'shock'); setAnim(av, 'shake');
+      await wait(T(500));
+      setFx(av, ['cloud']); setFace(av, 'sad');
+      say(line, 'bad');
+    } else if (it.act === 'slip') {
+      const img = await fly(prizeEl, L.anchorRect(av, 'feet'), { ms: 700 });
+      L.sfx('slip'); setFace(av, 'shock'); setAnim(av, 'slip');
+      say(line, 'bad');
+      await anim(img, [{ transform: getComputedStyle(img).transform }, { transform: getComputedStyle(img).transform + ' translateX(-90px) rotate(-40deg)', opacity: 0 }], 600);
+      img.remove();
+      await wait(T(1000));
+      setFace(av, 'sad'); setFx(av, ['cloud']);
+    } else if (it.act === 'home') {
+      const zone = $('av-game').parentElement;
+      const img = await fly(prizeEl, zone.getBoundingClientRect(), { ms: 850, size: zone.getBoundingClientRect().width });
+      st.home = it.id;
+      setHome(zone, it);
+      await anim(img, [{ opacity: 1 }, { opacity: 0 }], 350);
+      img.remove();
+      if (it.type === 'good') { setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); say(line, 'good'); }
+      else { setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['stink', 'cloud']); L.sfx('bad'); say(line, 'bad'); }
+    } else {
+      // wear / ride / hold: the item lands on its slot
+      const slot = it.slot;
+      const img = await fly(prizeEl, L.anchorRect(av, slot), { ms: 850, spin: slot === 'head' });
+      st.cfg.worn[slot] = it.id;
+      drawAv(av, st.cfg);
+      img.remove();
+      if (it.act === 'ride' && it.type === 'good') L.sfx('vroom');
+      if (it.type === 'good') { setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); say(line, 'good'); }
+      else if (it.type === 'bad') { setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, it.tags.includes('smelly') ? ['stink', 'cloud'] : ['cloud']); L.sfx('bad'); say(line, 'bad'); }
+      else { setFace(av, 'shock'); setAnim(av, 'shake'); L.sfx('silly'); say(line, 'silly'); }
+    }
+    setMood(it.d);
+    await wait(T(700));
+  }
+
+  /* ---------- end ---------- */
+  function endGame() {
+    st.phase = 'idle';
+    const m = st.mood;
+    const [title, face] =
+      m >= 100 ? ['איזה יום מושלם!', 'happy'] :
+      m >= 70 ? ['יום מוצלח!', 'happy'] :
+      m >= 40 ? ['יום ככה-ככה', 'neutral'] :
+      m > 0 ? ['יום מבאס', 'sad'] : ['היום הכי מבאס שיש', 'sad'];
+    const sub = m >= 100 ? `${st.cfg.name} הגיע לגג של מד מצב הרוח!`.replace('הגיע', L.charById(st.cfg.char).g === 'f' ? 'הגיעה' : 'הגיע')
+      : m <= 0 ? `מד מצב הרוח של ${st.cfg.name} נגמר. מחר יהיה טוב יותר.`
+      : `מצב רוח סופי: ${m}`;
+    $('end-title').textContent = title;
+    $('end-sub').textContent = sub;
+    const best = store.get('best', null);
+    const isBest = best == null || m > best;
+    if (isBest) store.set('best', m);
+    $('end-stats').innerHTML = `
+      <li><b>${st.round}</b> סבבים</li>
+      <li><b>${st.counts.good}</b> פרסים טובים</li>
+      <li><b>${st.counts.bad}</b> פדיחות</li>
+      <li><b>${st.counts.silly}</b> מגוחכים</li>
+      <li>${isBest ? '<b>שיא חדש!</b>' : `השיא שלך: <b>${best}</b>`}</li>`;
+    $('end-got').innerHTML = st.got.map(id => {
+      const it = L.ITEMS.find(i => i.id === id);
+      return `<img src="${it.img}" alt="${it.name}" title="${it.name}" class="t-${it.type}">`;
+    }).join('');
+    const av = $('av-end');
+    drawAv(av, st.cfg); setFace(av, face);
+    setFx(av, face === 'happy' ? ['sparkle'] : face === 'sad' ? ['cloud'] : []);
+    setAnim(av, face === 'happy' ? 'hop' : face === 'sad' ? 'slump' : null);
+    $('end-name').textContent = st.cfg.name;
+    $('s-end').classList.toggle('bad', m < 40);
+    setHome(av.parentElement, st.home ? L.ITEMS.find(i => i.id === st.home) : null);
+    show('s-end');
+    L.sfx(m >= 40 ? 'fanfare' : 'sadEnd');
+  }
+
+  /* ---------- album ---------- */
+  function openAlbum() {
+    const got = store.get('album', []);
+    $('album-count').textContent = `${got.length} מתוך ${L.ITEMS.length}`;
+    $('album-grid').innerHTML = L.ITEMS.map(it => got.includes(it.id)
+      ? `<figure class="t-${it.type}"><img src="${it.img}" alt=""><figcaption>${it.name}</figcaption></figure>`
+      : `<figure class="locked"><img src="${it.img}" alt=""><figcaption>?</figcaption></figure>`).join('');
+    $('album').showModal();
+  }
+  $('b-album1').onclick = openAlbum;
+  $('b-album2').onclick = openAlbum;
+  $('b-album-x').onclick = () => $('album').close();
+  $('album').addEventListener('click', e => { if (e.target === $('album')) $('album').close(); });
+
+  /* ---------- buttons ---------- */
+  $('b-play').onclick = () => { L.unlockAudio(); L.sfx('tap'); show('s-pick'); };
+  $('b-again').onclick = () => { L.sfx('tap'); newGame(); };
+  $('b-other').onclick = () => { L.sfx('tap'); show('s-pick'); };
+  const mute = $('b-mute');
+  function paintMute() { mute.textContent = L.isMuted() ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', L.isMuted()); }
+  mute.onclick = () => { L.setMuted(!L.isMuted()); paintMute(); L.unlockAudio(); L.sfx('tap'); };
+  paintMute();
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && st.phase === 'choose') inspect(-1);
+  });
+
+  buildPick();
+  refreshBest();
+  // a dressed-up preview on the start screen is not needed; keep it light
+})();
