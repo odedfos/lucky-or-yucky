@@ -146,7 +146,28 @@
     return shuffle(out);
   }
 
-  function makeHint(it) {
+  /* stickers on a container: usually true, sometimes a decoy */
+  function stickersFor(it, cat) {
+    const t = it.tags, c = new Set();
+    if (t.includes('alive')) c.add(pick(t.includes('claws') ? ['paw', 'scratch', 'eyes'] : ['eyes', 'paw']));
+    if (t.includes('hot') || it.act === 'spicy') c.add('flame');
+    if (t.includes('cold')) c.add('snow');
+    if (t.includes('fragile')) c.add('fragile');
+    if (t.includes('slosh') || t.includes('slime')) c.add('puddle');
+    if (['eat', 'drink', 'spicy', 'potion'].includes(it.act) && cat !== 'food') c.add('food');
+    if (it.wt === 3) c.add('heavy');
+    if (it.wt === 1 && it.size >= 2) c.add('light');
+    if (it.type === 'good' && Math.random() < .4) c.add('gold');
+    if (it.type === 'bad' && Math.random() < .4) c.add('skull');
+    const out = shuffle([...c]).filter(() => Math.random() < .7).slice(0, 2);
+    if (Math.random() < .15) {
+      const decoy = pick(Object.keys(L.STICKER_W).filter(k => !out.includes(k) && !(cat === 'food' && k === 'food')));
+      if (out.length < 2) out.push(decoy); else out[1] = decoy;
+    }
+    return out;
+  }
+
+  function makeHint(it, cat) {
     const honest = Math.random() < .7;
     const other = v => pick([1, 2, 3].filter(x => x !== v));
     const qTrue = { good: 'fancy', bad: 'shabby', silly: 'weird' }[it.type];
@@ -158,7 +179,9 @@
       q,
       smelly: it.tags.includes('smelly') ? Math.random() < .85 : Math.random() < .08,
       hot: it.tags.includes('hot') && Math.random() < .85,
-      sound: it.tags.find(t => ['rattle', 'slosh', 'squeak', 'tick'].includes(t))
+      sound: it.tags.find(t => ['rattle', 'slosh', 'squeak', 'tick'].includes(t)),
+      alive: it.tags.includes('alive') ? Math.random() < .85 : Math.random() < .05,
+      stickers: stickersFor(it, cat)
     };
   }
 
@@ -167,10 +190,10 @@
     const cats = Object.keys(L.THEMES).filter(c => c !== st.lastCat && !(c === 'home' && st.homeCount >= 2));
     const cat = pick(cats); st.lastCat = cat;
     if (cat === 'home') st.homeCount++;
-    st.type = pick(['curtain', 'box', 'gift', 'sheet']);
+    st.type = pick(L.TYPES_BY_CAT[cat] || ['curtain', 'box', 'gift', 'sheet']);
     st.items = chooseItems(cat);
     st.recent = st.recent.concat(st.items.map(i => i.id)).slice(-9);
-    st.hints = st.items.map(makeHint);
+    st.hints = st.items.map(it => makeHint(it, cat));
     st.inspected = -1;
     st.phase = 'choose';
 
@@ -198,7 +221,7 @@
     el.classList.remove('wob'); void el.offsetWidth; el.classList.add('wob');
     if (withSound && st.inspected !== i) {
       const h = st.hints[i];
-      h.sound ? L.sfx(h.sound) : L.sfx('wobble');
+      h.sound ? L.sfx(h.sound) : h.alive ? L.sfx('alive') : L.sfx('wobble');
     }
     st.inspected = i;
     $('b-this').hidden = false;
@@ -304,6 +327,7 @@
     const line = lineFor(it);
     const sound = { good: 'good', bad: 'bad', silly: 'silly' }[it.type];
     prizeEl.style.visibility = 'hidden';
+    if (it.sfx) setTimeout(() => L.sfx(it.sfx), T(450));
 
     if (it.act === 'eat' || it.act === 'drink' || it.act === 'spicy' || it.act === 'potion') {
       const img = await fly(prizeEl, L.anchorRect(av, 'mouth'), { size: 58 });
@@ -323,6 +347,10 @@
         st.cfg.tint = pick(['#22c55e', '#a855f7', '#06b6d4', '#f43f5e', '#facc15']);
         drawAv(av, st.cfg); setFace(av, 'shock'); setAnim(av, 'spin'); setFx(av, ['sparkle']);
         say(line, 'silly');
+      } else if (it.cry) {
+        await wait(T(250));
+        setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['cloud']); L.sfx('bad');
+        say(line, 'bad');
       } else if (it.type === 'bad') {
         await wait(T(250));
         setFace(av, 'gross'); setAnim(av, 'shake');

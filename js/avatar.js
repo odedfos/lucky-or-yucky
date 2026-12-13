@@ -208,7 +208,9 @@
     head: { x: 52, y: -6, w: 96, h: 58, a: 'xMidYMax' },
     face: { x: 64, y: 66, w: 72, h: 36, a: 'xMidYMid' },
     hand: { x: 124, y: 168, w: 64, h: 64, a: 'xMidYMid' },
-    ride: { x: 2, y: 176, w: 196, h: 102, a: 'xMidYMax' }
+    neck: { x: 80, y: 124, w: 40, h: 54, a: 'xMidYMin' },
+    ride: { x: 2, y: 176, w: 196, h: 102, a: 'xMidYMax' },
+    pet: { x: 0, y: 194, w: 82, h: 80, a: 'xMinYMax' }
   };
   const OVERRIDE = {
     tutu: { x: 38, y: 182, w: 124, h: 56 },
@@ -219,7 +221,10 @@
     skateboard: { x: 30, y: 252, w: 140, h: 26 },
     unicycle: { x: 56, y: 196, w: 88, h: 82 },
     'duck-float': { x: 14, y: 176, w: 172, h: 90, a: 'xMidYMid' },
-    'kick-scooter': { x: 30, y: 168, w: 140, h: 110 }
+    'kick-scooter': { x: 30, y: 168, w: 140, h: 110 },
+    'banana-costume': { x: 40, y: 100, w: 120, h: 164 },
+    'disguise-glasses': { x: 62, y: 58, w: 76, h: 58 },
+    'snorkel-mask': { x: 58, y: 58, w: 86, h: 72, a: 'xMidYMin' }
   };
   L.SLOT = SLOT;
 
@@ -246,12 +251,14 @@
       head: B(-.62, -.2, 1.24, .24, 'xMidYMax'),
       face: B(-.5, .17, 1, .12, 'xMidYMid'),
       hand: { x: cx + .45 * W - 30, y: T + .6 * H - 30, w: 60, h: 60, a: 'xMidYMid' },
+      neck: B(-.25, .33, .5, .22, 'xMidYMin'),
       ride: SLOT.ride
     };
     const O = Object.assign({}, OVERRIDE, {
       tutu: B(-.8, .58, 1.6, .2),
       'baby-bonnet': B(-.66, -.04, 1.32, .34),
-      'gold-suit': B(-.7, .36, 1.4, .36), 'bunny-pajamas': B(-.75, .36, 1.5, .5), 'reindeer-sweater': B(-.7, .36, 1.4, .34)
+      'gold-suit': B(-.7, .36, 1.4, .36), 'bunny-pajamas': B(-.75, .36, 1.5, .5), 'reindeer-sweater': B(-.7, .36, 1.4, .34),
+      'banana-costume': B(-.85, .3, 1.7, .66), 'disguise-glasses': B(-.55, .12, 1.1, .2), 'snorkel-mask': B(-.6, .12, 1.2, .26, 'xMidYMin')
     });
     const w = cfg.worn || {};
     const hue = cfg.tint ? `style="filter:hue-rotate(${(parseInt(cfg.tint.slice(1), 16) % 300) + 40}deg) saturate(1.3)"` : '';
@@ -269,10 +276,11 @@
     ${soot}
     <g class="slot" data-s="feet">${slotImg('feet', w.feet, S, O)}</g>
     <g class="slot" data-s="body">${slotImg('body', w.body, S, O)}</g>
+    <g class="slot" data-s="neck">${slotImg('neck', w.neck, S, O)}</g>
     <g class="slot" data-s="face">${slotImg('face', w.face, S, O)}</g>
     <g class="slot" data-s="head">${slotImg('head', w.head, S, O)}</g>
     <g class="slot" data-s="hand">${slotImg('hand', w.hand, S, O)}</g>
-    ${['back', 'body', 'feet', 'head', 'face', 'hand'].map(k => slotBox(k, S)).join('')}
+    ${['back', 'body', 'neck', 'feet', 'head', 'face', 'hand'].map(k => slotBox(k, S)).join('')}
     <ellipse class="mouth-anchor" cx="${cx}" cy="${T + .32 * H}" rx="6" ry="6" fill="none"/>` };
   }
 
@@ -302,6 +310,7 @@
     <g class="slot" data-s="feet">${slotImg('feet', w.feet)}</g>
     ${p.torso}
     <g class="slot" data-s="body">${slotImg('body', w.body)}</g>
+    <g class="slot" data-s="neck">${slotImg('neck', w.neck)}</g>
     ${p.arms}
     <g transform="translate(100 122) scale(${hs}) translate(-100 -122)">
      <g class="head">
@@ -317,7 +326,7 @@
      </g>
     </g>
     <g class="slot" data-s="hand">${slotImg('hand', w.hand)}</g>
-    ${slotBox('back')}${slotBox('body')}${slotBox('feet')}${slotBox('hand')}
+    ${slotBox('back')}${slotBox('body')}${slotBox('neck')}${slotBox('feet')}${slotBox('hand')}
 ` });
   };
 
@@ -348,6 +357,8 @@ ${o.body}
   </g>
   <g class="slot" data-s="ride">${slotImg('ride', w.ride)}</g>
   ${slotBox('ride')}
+  <g class="slot pet" data-s="pet">${slotImg('pet', w.pet)}</g>
+  ${slotBox('pet')}
 </svg>`;
   }
 

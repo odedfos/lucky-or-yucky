@@ -74,6 +74,12 @@
     vroom()  { tone(70, .8, { type: 'sawtooth', to: 190, vol: .1, vib: 30, vibAmt: 15 }); },
     magic()  { [880, 1175, 1568, 1319, 1760].forEach((f, i) => tone(f, .18, { at: i * .07, vol: .08 })); },
     fanfare(){ [523, 523, 523, 659, 784, 659, 784].forEach((f, i) => tone(f, i > 4 ? .4 : .16, { at: [0, .15, .3, .45, .75, 1, 1.15][i], type: 'triangle', vol: .15 })); },
+    bark()   { tone(520, .1, { type: 'sawtooth', to: 300, vol: .12 }); tone(560, .12, { at: .18, type: 'sawtooth', to: 320, vol: .12 }); },
+    meow()   { tone(600, .45, { type: 'triangle', to: 900, vol: .1, vib: 7, vibAmt: 40 }); },
+    honk()   { tone(330, .22, { type: 'square', vol: .09, vib: 30, vibAmt: 20 }); tone(330, .3, { at: .3, type: 'square', vol: .09, vib: 30, vibAmt: 20 }); },
+    roar()   { tone(140, .8, { type: 'sawtooth', to: 70, vol: .15, vib: 18, vibAmt: 25 }); noise(.7, { freq: 500, to: 200, vol: .15 }); },
+    fart()   { tone(95, .55, { type: 'sawtooth', to: 70, vol: .18, vib: 34, vibAmt: 30 }); noise(.4, { filter: 'lowpass', freq: 300, vol: .2 }); },
+    alive()  { for (let i = 0; i < 3; i++) noise(.06, { at: i * .12, freq: 4500, q: 6, vol: .15 }); tone(1500, .08, { at: .4, type: 'triangle', to: 2200, vol: .05 }); },
     sadEnd() { [330, 311, 294, 262].forEach((f, i) => tone(f, .5, { at: i * .45, type: 'triangle', vol: .12 })); }
   };
 
