@@ -4,7 +4,7 @@ window.LOY = window.LOY || {};
 /*
   type:  good | bad | silly
   d:     change to the mood meter (0–100)
-  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion
+  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion | monster | mouse
   slot:  for wear/hold: head | face | body | back | feet | hand
   size:  1 small, 2 medium, 3 big      (hint: container size)
   wt:    1 light, 2 normal, 3 heavy    (hint: container sinks / floats)
@@ -134,6 +134,8 @@ LOY.ITEMS = [
   { id: 'banana-peel',  cat: 'misc', name: 'קליפת בננה',    type: 'bad',   d: -8,  act: 'slip',               size: 1, wt: 1, tags: ['smelly'], line: 'וואאאא—טראח!' },
   { id: 'trophy',       cat: 'misc', name: 'גביע',          type: 'good',  d: 11,  act: 'hold',   slot: 'hand', size: 2, wt: 3, tags: [],         line: ['אני האלוף!', 'אני האלופה!'] },
   { id: 'magnet',       cat: 'misc', name: 'מגנט',          type: 'silly', d: 1,   act: 'hold',   slot: 'hand', size: 1, wt: 2, tags: ['rattle'], line: 'למה כל המזלגות נדבקים אליי?' },
+  { id: 'monster',      cat: 'misc', name: 'מפלצת ענקית',   type: 'bad',   d: -10, act: 'monster',            size: 3, wt: 3, tags: ['alive', 'claws'], line: 'הצילווו! היא רודפת אחריי!' },
+  { id: 'mouse',        cat: 'misc', name: 'עכבר קטן',      type: 'silly', d: -4,  act: 'mouse',              size: 1, wt: 1, tags: ['alive', 'squeak'], line: 'עכבר!!! איייי! תורידו אותו!' },
   { id: 'chili-pepper', cat: 'misc', name: 'פלפל חריף',     type: 'bad',   d: -8,  act: 'spicy',              size: 1, wt: 1, tags: ['hot'],         line: 'חם! חם! חם! מים!' }
 ];
 

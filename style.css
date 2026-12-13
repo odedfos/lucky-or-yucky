@@ -320,3 +320,6 @@ html{overflow-x:clip}
 
 /* on a place's picture, light text needs a backing to stay readable */
 #s-game.place :is(.prompt:not(:empty),.cont.inspect .c-hint,.cont.missed .c-name){background:#140612b8;border-radius:999px;padding:2px 12px}
+.btn.wa{background:#25d366;color:#0b3d20;box-shadow:0 5px 0 #128c4b,0 8px 18px #0006;text-decoration:none}
+.btn.wa:active{box-shadow:0 1px 0 #128c4b,0 3px 8px #0006}
+#b-wa1{margin-top:10px}

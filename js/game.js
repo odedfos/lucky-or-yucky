@@ -410,6 +410,10 @@
       img.remove();
       await wait(T(1000));
       setFace(av, 'sad'); setFx(av, ['cloud']);
+    } else if (it.act === 'monster') {
+      await monsterChase(it, prizeEl, av, line);
+    } else if (it.act === 'mouse') {
+      await mouseScare(it, prizeEl, av, line);
     } else if (it.act === 'home') {
       // the picture grows to fill the screen, then becomes the new background
       const full = { left: 0, top: 0, width: innerWidth, height: innerHeight };
@@ -436,6 +440,128 @@
     setMood(it.d);
     await wait(T(700));
   }
+
+  /* ---------- monster & mouse ---------- */
+  // a picture in the fly layer, centred on (cx, cy)
+  function sprite(src, cx, cy, w, h) {
+    const img = document.createElement('img');
+    img.src = src; img.className = 'flyer'; img.alt = '';
+    Object.assign(img.style, { left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px', width: w + 'px', height: h + 'px' });
+    $('fly-layer').appendChild(img);
+    return img;
+  }
+  // the avatar is drawn above the fly layer while it runs or climbs
+  function lift(av, on) { av.style.position = on ? 'relative' : ''; av.style.zIndex = on ? '60' : ''; }
+
+  async function monsterChase(it, prizeEl, av, line) {
+    const a = av.getBoundingClientRect();
+    const aCx = a.left + a.width / 2, ground = a.bottom - a.height * .03;
+    const dir = aCx < innerWidth / 2 ? 1 : -1;            // towards the middle of the screen
+    const mw = Math.min(a.height * .95 / L.AR.monster, innerWidth * .5), mh = mw * L.AR.monster;
+    const want = aCx + dir * (a.width / 2 + mw / 2 + 6);
+    const mCx = Math.max(mw / 2, Math.min(innerWidth - mw / 2, want)), mCy = ground - mh / 2;
+    const flip = dir === 1 ? 1 : -1;                      // the picture faces left
+    const flyer = await fly(prizeEl, { left: mCx - mw / 2, top: mCy - mh / 2, width: mw, height: mh }, { ms: 700, size: Math.max(mw, mh) });
+    const m = sprite(it.img, mCx, mCy, mw, mh);
+    m.style.transform = `scaleX(${flip})`;
+    flyer.remove();
+    L.sfx('roar'); setFace(av, 'shock');
+    await anim(m, [{ transform: `scaleX(${flip}) scale(1)` }, { transform: `scaleX(${flip}) scale(1.12)` }, { transform: `scaleX(${flip}) scale(1)` }], 500);
+    L.sfx('scream'); say(line, 'bad');
+    if (reduced) {
+      await wait(900);
+      await anim(m, [{ opacity: 1 }, { opacity: 0 }], 250);
+      m.remove();
+    } else {
+      // they run off one side of the screen, come back from the other, and the monster runs on under a jumping avatar
+      const off = (side, w) => side < 0 ? -w / 2 - 30 : innerWidth + w / 2 + 30;
+      const Ea = off(-dir, a.width) - aCx, Oa = off(dir, a.width) - aCx;
+      const Em = off(-dir, mw) - mCx, Om = off(dir, mw) - mCx, Hm = aCx - mCx;
+      const D = 5200, up = -a.height * .6;
+      lift(av, true);
+      const ta = (x, y = 0) => ({ transform: `translate(${x}px,${y}px)` });
+      const tm = (x, y = 0) => ({ transform: `translate(${x}px,${y}px) scaleX(${flip})` });
+      const runA = av.animate([
+        { ...ta(0), offset: 0 }, { ...ta(0), offset: .08 }, { ...ta(Ea * .5, -14), offset: .18 }, { ...ta(Ea), offset: .28 },
+        { ...ta(Ea), offset: .44 }, { ...ta(Oa), offset: .441 }, { ...ta(Oa * .5, -14), offset: .58 }, { ...ta(0), offset: .72 },
+        { ...ta(0), offset: .8 }, { ...ta(0, up), offset: .87 }, { ...ta(0), offset: .95 }, { ...ta(0), offset: 1 }
+      ], { duration: D, fill: 'forwards' });
+      const runM = m.animate([
+        { ...tm(0), offset: 0 }, { ...tm(0), offset: .1 }, { ...tm(0, -10), offset: .2 }, { ...tm(Em), offset: .36 },
+        { ...tm(Em), offset: .5 }, { ...tm(Om), offset: .501 }, { ...tm((Om + Hm) / 2, -10), offset: .7 }, { ...tm(Hm), offset: .87 },
+        { ...tm(Em), offset: 1 }
+      ], { duration: D, fill: 'forwards' });
+      const at = (f, fn) => setTimeout(fn, D * f);
+      at(.08, () => { L.sfx('run'); L.sfx('stomp'); });
+      at(.44, () => { L.sfx('run'); say('עוד פעם?!', 'bad'); });
+      at(.52, () => L.sfx('stomp'));
+      at(.8, () => { L.sfx('roar'); });
+      at(.83, () => L.sfx('slip'));
+      await runA.finished;
+      await runM.finished;
+      runA.cancel(); lift(av, false); m.remove();
+      say('פיו... היא הלכה.', 'bad');
+    }
+    setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['cloud']); L.sfx('bad');
+  }
+
+  async function mouseScare(it, prizeEl, av, line) {
+    const a = av.getBoundingClientRect();
+    const aCx = a.left + a.width / 2, ground = a.bottom - a.height * .03;
+    const dir = aCx < innerWidth / 2 ? 1 : -1;
+    const mw = Math.max(56, a.height * .3), mh = mw * L.AR.mouse;
+    const sx = Math.max(mw / 2, Math.min(innerWidth - mw / 2, aCx + dir * a.width * .75)), sy = ground - mh / 2;
+    const flyer = await fly(prizeEl, { left: sx - mw / 2, top: sy - mh / 2, width: mw, height: mh }, { ms: 650, size: mw });
+    const mouse = sprite(it.img, sx, sy, mw, mh);
+    flyer.remove();
+    L.sfx('squeak');
+    // a chair appears and the avatar jumps on it
+    const ch = a.height * .5, cw = ch / L.AR.chair, seat = ch * .43;
+    const chair = sprite('assets/fx/chair.png', aCx, ground - ch / 2, cw, ch);
+    setFace(av, 'shock'); L.sfx('scream'); say(line, 'silly');
+    lift(av, true);
+    chair.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'scale(1)' }], { duration: T(260), easing: 'ease-out' });
+    const upA = av.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-seat - 40}px)`, offset: .6 }, { transform: `translateY(${-seat}px)` }],
+      { duration: T(420), easing: 'ease-out', fill: 'forwards' });
+    await upA.finished;
+    setAnim(av, 'shake');
+    // the mouse scurries around the chair, then runs away
+    const R = a.width * .85, base = sx - aCx;
+    const pts = [base, -R, R * .9, -R * .7, R * .6, -R * .9, base];
+    if (!reduced) {
+      const frames = [];
+      pts.forEach((x, i) => {
+        const dx = i ? x - pts[i - 1] : pts[1] - x;
+        frames.push({ transform: `translateX(${x - base}px) scaleX(${dx < 0 ? 1 : -1})` });
+      });
+      const sq = setInterval(() => L.sfx('squeak'), 700);
+      await mouse.animate(frames, { duration: 3200, easing: 'ease-in-out', fill: 'forwards' }).finished;
+      clearInterval(sq);
+    } else await wait(900);
+    const exit = (dir > 0 ? innerWidth + mw : -mw) - sx;
+    await mouse.animate([{ transform: `scaleX(${exit < 0 ? 1 : -1})` }, { transform: `translateX(${exit}px) scaleX(${exit < 0 ? 1 : -1})` }],
+      { duration: T(600), easing: 'ease-in', fill: 'forwards' }).finished;
+    mouse.remove();
+    say('פיו... הוא ברח.', 'silly');
+    await wait(T(500));
+    const downA = av.animate([{ transform: `translateY(${-seat}px)` }, { transform: 'translateY(0)' }], { duration: T(350), easing: 'ease-in', fill: 'forwards' });
+    await downA.finished;
+    downA.cancel(); upA.cancel(); lift(av, false);
+    await anim(chair, [{ opacity: 1 }, { opacity: 0 }], 300);
+    chair.remove();
+    setFace(av, 'shock'); setAnim(av, 'shake'); L.sfx('silly');
+  }
+
+  /* ---------- sharing ---------- */
+  const SITE = 'https://odedfos.github.io/lucky-or-yucky/';
+  function shareUrl() {
+    const h = location.hostname;
+    return /^https?:$/.test(location.protocol) && h && !/claude|localhost|127\.0\.0\.1/.test(h) ? location.origin + location.pathname : SITE;
+  }
+  function waLink(text) { return 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + shareUrl()); }
+  $('b-wa1').href = waLink('🎁 Lucky or Yucky – בוחרים אחת משלוש מתנות ומקווים לטוב. בואו לשחק:');
+  $('b-wa1').onclick = () => L.sfx('tap');
+  $('b-wa2').onclick = () => L.sfx('tap');
 
   /* ---------- end ---------- */
   function endGame() {
@@ -471,6 +597,8 @@
     $('end-name').textContent = st.cfg.name;
     $('s-end').classList.toggle('bad', m < 40);
     setPlace($('s-end'), st.home ? L.ITEMS.find(i => i.id === st.home) : null);
+    const fem = L.charById(st.cfg.char).g === 'f';
+    $('b-wa2').href = waLink(`${title} ${st.cfg.name} ${fem ? 'סיימה' : 'סיים'} את Lucky or Yucky עם מצב רוח ${m} מתוך 100 🎁 (${st.counts.good === 1 ? 'פרס טוב אחד' : st.counts.good + ' פרסים טובים'}, ${st.counts.bad === 1 ? 'פדיחה אחת' : st.counts.bad + ' פדיחות'}). נסו לעשות יותר טוב:`);
     show('s-end');
     L.sfx(m >= 40 ? 'fanfare' : 'sadEnd');
   }

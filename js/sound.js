@@ -80,6 +80,9 @@
     roar()   { tone(140, .8, { type: 'sawtooth', to: 70, vol: .15, vib: 18, vibAmt: 25 }); noise(.7, { freq: 500, to: 200, vol: .15 }); },
     fart()   { tone(95, .55, { type: 'sawtooth', to: 70, vol: .18, vib: 34, vibAmt: 30 }); noise(.4, { filter: 'lowpass', freq: 300, vol: .2 }); },
     alive()  { for (let i = 0; i < 3; i++) noise(.06, { at: i * .12, freq: 4500, q: 6, vol: .15 }); tone(1500, .08, { at: .4, type: 'triangle', to: 2200, vol: .05 }); },
+    scream(){ tone(900, .55, { type: 'square', to: 1500, vol: .06, vib: 14, vibAmt: 90 }); tone(1300, .45, { at: .5, type: 'square', to: 1700, vol: .05, vib: 16, vibAmt: 90 }); },
+    run()    { for (let i = 0; i < 8; i++) tone(i % 2 ? 180 : 220, .05, { at: i * .12, type: 'triangle', vol: .12 }); },
+    stomp()  { for (let i = 0; i < 4; i++) { tone(70, .18, { at: i * .3, to: 45, vol: .3 }); noise(.12, { at: i * .3, filter: 'lowpass', freq: 250, vol: .3 }); } },
     sadEnd() { [330, 311, 294, 262].forEach((f, i) => tone(f, .5, { at: i * .45, type: 'triangle', vol: .12 })); }
   };
 
