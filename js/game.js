@@ -47,9 +47,17 @@
     el.classList.remove('a-hop', 'a-shake', 'a-slump', 'a-slip', 'a-spin');
     if (a) { void el.offsetWidth; el.classList.add('a-' + a); }
   }
-  function setHome(el, it) {
-    el.classList.toggle('home', !!it);
-    if (it) el.style.setProperty('--home', `url(${it.bg})`);
+  /* a place replaces the whole background of a screen */
+  function setPlace(el, it) {
+    el.classList.toggle('place', !!it);
+    if (it) { el.style.setProperty('--place-w', `url(${it.bgw})`); el.style.setProperty('--place-t', `url(${it.bgt})`); }
+  }
+  const preloaded = new Set();
+  function preloadPlace(it) {
+    if (it.act !== 'home' || preloaded.has(it.id)) return;
+    preloaded.add(it.id);
+    const wide = matchMedia('(min-width:860px) and (min-aspect-ratio:4/3)').matches;
+    new Image().src = wide ? it.bgw : it.bgt;
   }
   function idleFace() { return st.mood >= 70 ? 'happy' : st.mood <= 30 ? 'sad' : 'neutral'; }
 
@@ -109,7 +117,7 @@
   function newGame() {
     Object.assign(st, { mood: 50, round: 0, lastCat: null, recent: [], got: [], counts: { good: 0, bad: 0, silly: 0 }, peak: 50, low: 50 });
     st.cfg.worn = {}; st.cfg.soot = false; st.cfg.tint = null; st.home = null; st.homeCount = 0;
-    setHome($('av-game').parentElement, null);
+    setPlace($('s-game'), null);
     const av = $('av-game');
     drawAv(av, st.cfg); setFace(av, 'neutral'); setFx(av, []);
     $('nametag').textContent = st.cfg.name;
@@ -187,11 +195,12 @@
 
   function nextRound() {
     st.round++;
-    const cats = Object.keys(L.THEMES).filter(c => c !== st.lastCat && !(c === 'home' && st.homeCount >= 2));
+    const cats = Object.keys(L.THEMES).filter(c => c !== st.lastCat && !(c === 'home' && st.homeCount >= 3));
     const cat = pick(cats); st.lastCat = cat;
     if (cat === 'home') st.homeCount++;
     st.type = pick(L.TYPES_BY_CAT[cat] || ['curtain', 'box', 'gift', 'sheet']);
     st.items = chooseItems(cat);
+    st.items.forEach(preloadPlace);
     st.recent = st.recent.concat(st.items.map(i => i.id)).slice(-9);
     st.hints = st.items.map(it => makeHint(it, cat));
     st.inspected = -1;
@@ -402,14 +411,16 @@
       await wait(T(1000));
       setFace(av, 'sad'); setFx(av, ['cloud']);
     } else if (it.act === 'home') {
-      const zone = $('av-game').parentElement;
-      const img = await fly(prizeEl, zone.getBoundingClientRect(), { ms: 850, size: zone.getBoundingClientRect().width });
+      // the picture grows to fill the screen, then becomes the new background
+      const full = { left: 0, top: 0, width: innerWidth, height: innerHeight };
+      const img = await fly(prizeEl, full, { ms: 900, size: Math.max(innerWidth, innerHeight) * 1.05 });
       st.home = it.id;
-      setHome(zone, it);
-      await anim(img, [{ opacity: 1 }, { opacity: 0 }], 350);
+      setPlace($('s-game'), it);
+      await anim(img, [{ opacity: 1 }, { opacity: 0 }], 500);
       img.remove();
       if (it.type === 'good') { setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); say(line, 'good'); }
-      else { setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['stink', 'cloud']); L.sfx('bad'); say(line, 'bad'); }
+      else if (it.type === 'silly') { setFace(av, 'shock'); setAnim(av, 'shake'); L.sfx('silly'); say(line, 'silly'); }
+      else { setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, it.tags.includes('smelly') ? ['stink', 'cloud'] : ['cloud']); L.sfx('bad'); say(line, 'bad'); }
     } else {
       // wear / ride / hold: the item lands on its slot
       const slot = it.slot;
@@ -459,7 +470,7 @@
     setAnim(av, face === 'happy' ? 'hop' : face === 'sad' ? 'slump' : null);
     $('end-name').textContent = st.cfg.name;
     $('s-end').classList.toggle('bad', m < 40);
-    setHome(av.parentElement, st.home ? L.ITEMS.find(i => i.id === st.home) : null);
+    setPlace($('s-end'), st.home ? L.ITEMS.find(i => i.id === st.home) : null);
     show('s-end');
     L.sfx(m >= 40 ? 'fanfare' : 'sadEnd');
   }

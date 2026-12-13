@@ -80,10 +80,21 @@ LOY.ITEMS = [
   { id: 'tropical-shirt',   cat: 'wear', name: 'חולצת הוואי',       type: 'good',  d: 6,  act: 'wear', slot: 'body', size: 2, wt: 1, tags: [],         line: 'מצב רוח של חופש!' },
   { id: 'gold-medal',       cat: 'wear', name: 'מדליית זהב',        type: 'good',  d: 11, act: 'wear', slot: 'neck', size: 1, wt: 3, tags: [],         line: 'מקום ראשון!' },
 
-  // ---- home (the background behind the avatar changes) ----
-  { id: 'villa',       cat: 'home', name: 'וילה עם בריכה', type: 'good', d: 14,  act: 'home', size: 3, wt: 3, tags: [],         line: 'יש לי בריכה!!!' },
-  { id: 'room-nice',   cat: 'home', name: 'חדר חדש ונקי',  type: 'good', d: 7,   act: 'home', size: 2, wt: 2, tags: [],         line: 'סוף סוף מיטה נורמלית.' },
-  { id: 'room-ruined', cat: 'home', name: 'חדר הרוס',      type: 'bad',  d: -12, act: 'home', size: 3, wt: 2, tags: ['smelly'], line: 'מי גר פה לפניי, דינוזאור?' },
+  // ---- places (the whole background changes to the place you got) ----
+  { id: 'villa',       cat: 'home', name: 'וילה עם בריכה',  type: 'good',  d: 14,  act: 'home', size: 3, wt: 3, tags: [],         line: 'יש לי בריכה!!!' },
+  { id: 'palace',      cat: 'home', name: 'ארמון מלכותי',   type: 'good',  d: 16,  act: 'home', size: 3, wt: 3, tags: [],         line: ['תקראו לי הוד מעלתו!', 'תקראו לי הוד מעלתה!'] },
+  { id: 'beach',       cat: 'home', name: 'חוף טרופי',      type: 'good',  d: 13,  act: 'home', size: 3, wt: 2, tags: ['hot'],    line: 'שמש, ים, ואין שיעורי בית!' },
+  { id: 'cloud',       cat: 'home', name: 'בית על ענן',     type: 'good',  d: 11,  act: 'home', size: 3, wt: 1, tags: [],         line: ['אני גר על ענן! רק לא להסתכל למטה.', 'אני גרה על ענן! רק לא להסתכל למטה.'] },
+  { id: 'mountains',   cat: 'home', name: 'נוף הרים',       type: 'good',  d: 9,   act: 'home', size: 3, wt: 3, tags: ['cold'],   line: 'איזה אוויר! איזה נוף!' },
+  { id: 'room-nice',   cat: 'home', name: 'חדר חדש ונקי',   type: 'good',  d: 7,   act: 'home', size: 2, wt: 2, tags: [],         line: 'סוף סוף מיטה נורמלית.' },
+  { id: 'jungle',      cat: 'home', name: "ג'ונגל",          type: 'silly', d: 2,   act: 'home', size: 3, wt: 2, tags: ['alive'],  line: 'מישהו שמע קוף?' },
+  { id: 'mars',        cat: 'home', name: 'מאדים',          type: 'silly', d: 3,   act: 'home', size: 3, wt: 3, tags: [],         line: 'היי, יש פה וויפיי?' },
+  { id: 'igloo',       cat: 'home', name: 'איגלו בשלג',     type: 'silly', d: -3,  act: 'home', size: 3, wt: 2, tags: ['cold'],   line: 'קר לי באף!' },
+  { id: 'classroom',   cat: 'home', name: 'כיתה',           type: 'bad',   d: -7,  act: 'home', size: 3, wt: 2, tags: [],         line: 'רגע, יש מבחן היום?!' },
+  { id: 'graveyard',   cat: 'home', name: 'בית קברות',      type: 'bad',   d: -9,  act: 'home', size: 3, wt: 3, tags: [],         line: 'שמעתי משהו... לא, לא שמעתי כלום.' },
+  { id: 'prison',      cat: 'home', name: 'תא כלא',         type: 'bad',   d: -11, act: 'home', size: 3, wt: 3, tags: ['rattle'], line: ["אני חף מפשע! זה היה הג'וק!", "אני חפה מפשע! זה היה הג'וק!"] },
+  { id: 'room-ruined', cat: 'home', name: 'חדר הרוס',       type: 'bad',   d: -12, act: 'home', size: 3, wt: 2, tags: ['smelly'], line: 'מי גר פה לפניי, דינוזאור?' },
+  { id: 'dungeon',     cat: 'home', name: 'צינוק',          type: 'bad',   d: -13, act: 'home', size: 3, wt: 3, tags: ['rattle'], line: 'הלו? ...הלו? ...רק הד.' },
 
   // ---- pets (stand next to the avatar) ----
   { id: 'puppy',         cat: 'pet', name: 'גור כלבים',       type: 'good',  d: 12,  act: 'pet', size: 2, wt: 2, tags: ['alive', 'claws'], sfx: 'bark', line: 'הב הב! חבר חדש!' },
@@ -129,7 +140,7 @@ LOY.ITEMS = [
 LOY.ITEMS.forEach(it => {
   const dir = { food: 'food', ride: 'vehicles', wear: 'clothes', misc: 'misc', home: 'home', pet: 'pets', toy: 'toys' }[it.cat];
   it.img = 'assets/items/' + dir + '/' + it.id + (it.cat === 'home' ? '.webp' : '.png');
-  if (it.cat === 'home') it.bg = 'assets/bg/' + it.id + '.webp';
+  if (it.cat === 'home') { it.bgw = 'assets/bg/places/' + it.id + '-w.webp'; it.bgt = 'assets/bg/places/' + it.id + '-t.webp'; }
   if (it.act === 'ride') it.slot = 'ride';
   if (it.act === 'pet') it.slot = 'pet';
 });
@@ -139,7 +150,7 @@ LOY.THEMES = {
   ride: 'יוצאים לטיול',
   wear: 'מסיבת תחפושות',
   misc: 'סבב הפתעות',
-  home: 'עוברים דירה',
+  home: 'עוברים מקום',
   pet: 'מאמצים חבר',
   toy: 'חנות צעצועים'
 };

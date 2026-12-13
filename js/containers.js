@@ -20,7 +20,7 @@
     ride: ['curtain', 'sheet', 'box'],
     wear: ['gift', 'box', 'suitcase', 'bag', 'curtain'],
     misc: ['gift', 'box', 'chest', 'hat', 'mailbox', 'sheet', 'trash', 'barrel'],
-    home: ['curtain', 'mailbox', 'sheet'],
+    home: ['curtain', 'mailbox', 'sheet', 'suitcase'],
     pet: ['carrier', 'egg', 'basket', 'box', 'curtain', 'sheet'],
     toy: ['gift', 'bag', 'chest', 'box', 'mailbox', 'barrel']
   };

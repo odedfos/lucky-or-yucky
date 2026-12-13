@@ -302,9 +302,13 @@ html{overflow-x:clip}
 #s-start,#s-pick,#s-custom{background:linear-gradient(#1a0610cc,#1a0610aa),url(assets/bg/stage.webp) center/cover fixed}
 #s-game{background:linear-gradient(#14061299 0,#0000 18%,#0000 60%,#140612b3 100%),url(assets/bg/stage.webp) center 60%/cover fixed}
 #s-end{background:linear-gradient(#14061280,#140612a0),url(assets/bg/celebrate.webp) center/cover fixed}
-#s-end.bad{background:linear-gradient(#14061260,#140612a0),url(assets/bg/room-ruined.webp) center/cover fixed}
-.avatar-zone{border-radius:24px;padding:6px 14px 8px;transition:background .6s}
-.avatar-zone.home,.end-av.home{background:linear-gradient(#0000 60%,#0004),var(--home) center/cover;box-shadow:0 0 0 4px #fff3,0 10px 30px #0008}
+#s-end.bad{background:linear-gradient(#14061260,#140612a0),url(assets/bg/places/room-ruined-w.webp) center 62%/cover fixed}
+@media (max-width:859px), (max-aspect-ratio:4/3){ #s-end.bad{background-image:linear-gradient(#14061260,#140612a0),url(assets/bg/places/room-ruined-t.webp)} }
+/* a place you won replaces the studio: wide picture on wide screens, tall picture on phones */
+#s-game.place,#s-end.place{--place:var(--place-w)}
+@media (max-width:859px), (max-aspect-ratio:4/3){ #s-game.place,#s-end.place{--place:var(--place-t)} }
+#s-game.place{background:linear-gradient(#14061280 0,#0000 15%,#0000 72%,#14061299 100%),var(--place) center 62%/cover fixed}
+#s-end.place,#s-end.place.bad{background:linear-gradient(#14061240,#14061290),var(--place) center 62%/cover fixed}
 .end-av{border-radius:24px;padding:8px 16px}
 .prompt,.c-hint,.c-name,.round{text-shadow:0 1px 3px #000,0 0 10px #000c}
 
@@ -313,3 +317,6 @@ html{overflow-x:clip}
 .t-pic.q-fancy :is(.c-closed,.c-open){filter:saturate(1.2) drop-shadow(0 0 7px #ffe08acc)}
 .t-pic.q-shabby :is(.c-closed,.c-open){filter:sepia(.55) brightness(.78) contrast(1.08)}
 .t-pic.q-weird :is(.c-closed,.c-open){filter:hue-rotate(150deg) saturate(1.35)}
+
+/* on a place's picture, light text needs a backing to stay readable */
+#s-game.place :is(.prompt:not(:empty),.cont.inspect .c-hint,.cont.missed .c-name){background:#140612b8;border-radius:999px;padding:2px 12px}
