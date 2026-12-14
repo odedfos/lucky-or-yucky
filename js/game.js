@@ -69,7 +69,7 @@
 
   /* ---------- character pick ---------- */
   function buildPick() {
-    $('char-grid').innerHTML = L.CHARS.map(c =>
+    $('char-grid').innerHTML = L.CHARS.filter(c => !c.hidden).map(c =>
       `<button class="char" data-id="${c.id}"><span class="av av-mini" data-face="happy">${L.avatarSVG({ char: c.id })}</span><b>${c.name}</b></button>`
     ).join('');
   }
@@ -116,9 +116,10 @@
   /* ---------- game ---------- */
   function newGame() {
     Object.assign(st, { mood: 50, round: 0, lastCat: null, recent: [], got: [], counts: { good: 0, bad: 0, silly: 0 }, peak: 50, low: 50 });
-    st.cfg.worn = {}; st.cfg.soot = false; st.cfg.tint = null; st.home = null; st.homeCount = 0;
+    st.cfg.worn = {}; st.cfg.soot = false; st.cfg.tint = null; st.cfg.form = null; st.cfg.size = 1; st.home = null; st.homeCount = 0;
     setPlace($('s-game'), null);
     const av = $('av-game');
+    av.style.scale = '';
     drawAv(av, st.cfg); setFace(av, 'neutral'); setFx(av, []);
     $('nametag').textContent = st.cfg.name;
     setMood(0, true);
@@ -162,7 +163,7 @@
     if (t.includes('cold')) c.add('snow');
     if (t.includes('fragile')) c.add('fragile');
     if (t.includes('slosh') || t.includes('slime')) c.add('puddle');
-    if (['eat', 'drink', 'spicy', 'potion'].includes(it.act) && cat !== 'food') c.add('food');
+    if (['eat', 'drink', 'spicy', 'potion', 'alpaca', 'grow', 'shrink'].includes(it.act) && cat !== 'food') c.add('food');
     if (it.wt === 3) c.add('heavy');
     if (it.wt === 1 && it.size >= 2) c.add('light');
     if (it.type === 'good' && Math.random() < .4) c.add('gold');
@@ -338,10 +339,10 @@
     prizeEl.style.visibility = 'hidden';
     if (it.sfx) setTimeout(() => L.sfx(it.sfx), T(450));
 
-    if (it.act === 'eat' || it.act === 'drink' || it.act === 'spicy' || it.act === 'potion') {
+    if (['eat', 'drink', 'spicy', 'potion', 'alpaca', 'grow', 'shrink'].includes(it.act)) {
       const img = await fly(prizeEl, L.anchorRect(av, 'mouth'), { size: 58 });
       setFace(av, 'chew');
-      if (it.act === 'drink' || it.act === 'potion') L.sfx('gulp'); else L.sfx('chomp');
+      if (['drink', 'potion', 'alpaca'].includes(it.act)) L.sfx('gulp'); else L.sfx('chomp');
       await anim(img, [
         { transform: getComputedStyle(img).transform, clipPath: 'inset(0 0 0 0)' },
         { transform: getComputedStyle(img).transform + ' scale(.6)', clipPath: 'inset(0 0 0 40%)', offset: .5 },
@@ -356,6 +357,22 @@
         st.cfg.tint = pick(['#22c55e', '#a855f7', '#06b6d4', '#f43f5e', '#facc15']);
         drawAv(av, st.cfg); setFace(av, 'shock'); setAnim(av, 'spin'); setFx(av, ['sparkle']);
         say(line, 'silly');
+      } else if (it.act === 'alpaca') {
+        await wait(T(250));
+        L.sfx('magic'); poof(av);
+        await wait(T(180));
+        st.cfg.form = 'alpaca'; drawAv(av, st.cfg); setFace(av, 'happy'); setAnim(av, 'spin'); setFx(av, ['sparkle']);
+        say(line, 'silly');
+      } else if (it.act === 'grow' || it.act === 'shrink') {
+        await wait(T(200));
+        const from = st.cfg.size || 1;
+        const to = it.act === 'grow' ? Math.min(1.45, from * 1.25) : Math.max(.5, from * .72);
+        L.sfx(it.act);
+        await resize(av, from, to);
+        st.cfg.size = to;
+        if (it.act === 'grow') { setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); }
+        else { setFace(av, 'shock'); setAnim(av, 'shake'); L.sfx('silly'); }
+        say(Math.abs(to - from) < .01 ? lineFor({ line: it.act === 'grow' ? ['לא יכול לגדול יותר!', 'לא יכולה לגדול יותר!'] : ['לא יכול להתכווץ יותר!', 'לא יכולה להתכווץ יותר!'] }) : line, it.act === 'grow' ? 'good' : 'silly');
       } else if (it.cry) {
         await wait(T(250));
         setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['cloud']); L.sfx('bad');
@@ -439,6 +456,26 @@
     }
     setMood(it.d);
     await wait(T(700));
+  }
+
+  /* ---------- magic: poof and size changes ---------- */
+  function poof(av) {
+    const r = av.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'poof';
+    const s = Math.max(r.width, r.height * .7);
+    Object.assign(d.style, { left: (r.left + r.width / 2 - s / 2) + 'px', top: (r.top + r.height * .55 - s / 2) + 'px', width: s + 'px', height: s + 'px' });
+    $('fly-layer').appendChild(d);
+    d.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.1)', opacity: .95, offset: .45 }, { transform: 'scale(1.3)', opacity: 0 }],
+      { duration: T(800), easing: 'ease-out' }).finished.then(() => d.remove());
+  }
+  // grows or shrinks in little steps, like magic
+  async function resize(av, from, to) {
+    const mid = (a, b, f) => a + (b - a) * f;
+    await av.animate([
+      { scale: String(from) }, { scale: String(mid(from, to, .45)), offset: .25 }, { scale: String(mid(from, to, .3)), offset: .4 },
+      { scale: String(mid(from, to, .8)), offset: .65 }, { scale: String(mid(from, to, .7)), offset: .78 }, { scale: String(to) }
+    ], { duration: T(1100), easing: 'ease-in-out' }).finished;
+    av.style.scale = to === 1 ? '' : String(to);
   }
 
   /* ---------- monster & mouse ---------- */
@@ -592,6 +629,7 @@
     }).join('');
     const av = $('av-end');
     drawAv(av, st.cfg); setFace(av, face);
+    av.style.scale = (st.cfg.size || 1) === 1 ? '' : String(Math.min(1.25, st.cfg.size));
     setFx(av, face === 'happy' ? ['sparkle'] : face === 'sad' ? ['cloud'] : []);
     setAnim(av, face === 'happy' ? 'hop' : face === 'sad' ? 'slump' : null);
     $('end-name').textContent = st.cfg.name;

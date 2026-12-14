@@ -323,3 +323,5 @@ html{overflow-x:clip}
 .btn.wa{background:#25d366;color:#0b3d20;box-shadow:0 5px 0 #128c4b,0 8px 18px #0006;text-decoration:none}
 .btn.wa:active{box-shadow:0 1px 0 #128c4b,0 3px 8px #0006}
 #b-wa1{margin-top:10px}
+.av-game,.av-end{transform-origin:50% 96.5%}
+.poof{position:fixed;border-radius:50%;background:radial-gradient(circle,#fff 0 35%,#fff8e7cc 50%,#ffffff00 70%);pointer-events:none}

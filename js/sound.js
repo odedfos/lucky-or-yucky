@@ -83,6 +83,8 @@
     scream(){ tone(900, .55, { type: 'square', to: 1500, vol: .06, vib: 14, vibAmt: 90 }); tone(1300, .45, { at: .5, type: 'square', to: 1700, vol: .05, vib: 16, vibAmt: 90 }); },
     run()    { for (let i = 0; i < 8; i++) tone(i % 2 ? 180 : 220, .05, { at: i * .12, type: 'triangle', vol: .12 }); },
     stomp()  { for (let i = 0; i < 4; i++) { tone(70, .18, { at: i * .3, to: 45, vol: .3 }); noise(.12, { at: i * .3, filter: 'lowpass', freq: 250, vol: .3 }); } },
+    grow()   { [262, 330, 392, 523, 659].forEach((f, i) => tone(f, .16, { at: i * .16, type: 'triangle', to: f * 1.12, vol: .12 })); },
+    shrink() { [988, 784, 659, 523, 392].forEach((f, i) => tone(f, .14, { at: i * .14, type: 'square', to: f * .9, vol: .05 })); },
     sadEnd() { [330, 311, 294, 262].forEach((f, i) => tone(f, .5, { at: i * .45, type: 'triangle', vol: .12 })); }
   };
 

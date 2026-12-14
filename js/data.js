@@ -4,7 +4,7 @@ window.LOY = window.LOY || {};
 /*
   type:  good | bad | silly
   d:     change to the mood meter (0–100)
-  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion | monster | mouse
+  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion | monster | mouse | alpaca | grow | shrink
   slot:  for wear/hold: head | face | body | back | feet | hand
   size:  1 small, 2 medium, 3 big      (hint: container size)
   wt:    1 light, 2 normal, 3 heavy    (hint: container sinks / floats)
@@ -134,6 +134,9 @@ LOY.ITEMS = [
   { id: 'banana-peel',  cat: 'misc', name: 'קליפת בננה',    type: 'bad',   d: -8,  act: 'slip',               size: 1, wt: 1, tags: ['smelly'], line: 'וואאאא—טראח!' },
   { id: 'trophy',       cat: 'misc', name: 'גביע',          type: 'good',  d: 11,  act: 'hold',   slot: 'hand', size: 2, wt: 3, tags: [],         line: ['אני האלוף!', 'אני האלופה!'] },
   { id: 'magnet',       cat: 'misc', name: 'מגנט',          type: 'silly', d: 1,   act: 'hold',   slot: 'hand', size: 1, wt: 2, tags: ['rattle'], line: 'למה כל המזלגות נדבקים אליי?' },
+  { id: 'alpaca-potion', cat: 'misc', name: 'שיקוי אלפקה',   type: 'silly', d: 1,   act: 'alpaca',             size: 1, wt: 1, tags: ['slosh', 'fragile'], line: 'מה?! הפכתי לאלפקה!' },
+  { id: 'grow-mushroom', cat: 'misc', name: 'פטריית ענק',   type: 'good',  d: 7,   act: 'grow',               size: 2, wt: 1, tags: [], line: ['אני ענק!', 'אני ענקית!'] },
+  { id: 'shrink-pill',  cat: 'misc', name: 'גלולה מכווצת',  type: 'silly', d: -3,  act: 'shrink',             size: 1, wt: 1, tags: ['rattle'], line: ['אני קטנטן!', 'אני קטנטנה!'] },
   { id: 'monster',      cat: 'misc', name: 'מפלצת ענקית',   type: 'bad',   d: -10, act: 'monster',            size: 3, wt: 3, tags: ['alive', 'claws'], line: 'הצילווו! היא רודפת אחריי!' },
   { id: 'mouse',        cat: 'misc', name: 'עכבר קטן',      type: 'silly', d: -4,  act: 'mouse',              size: 1, wt: 1, tags: ['alive', 'squeak'], line: 'עכבר!!! איייי! תורידו אותו!' },
   { id: 'chili-pepper', cat: 'misc', name: 'פלפל חריף',     type: 'bad',   d: -8,  act: 'spicy',              size: 1, wt: 1, tags: ['hot'],         line: 'חם! חם! חם! מים!' }
@@ -171,7 +174,9 @@ LOY.CHARS = [
   { id: 'cat', g: 'm',     name: 'חתול',    kind: 'animal', s: .85, top: '#f0a04b', belly: '#fde7c8', ears: 'pointy', nose: '#e0607a', whiskers: true, stripes: true },
   { id: 'dog', g: 'm',     name: 'כלב',     kind: 'animal', s: .88, top: '#d9b38c', belly: '#f5e6d3', ears: 'floppy', nose: '#222222', earC: '#8b5a2b' },
   { id: 'parrot', g: 'm',  name: 'תוכי',    kind: 'parrot', s: .85, top: '#22c55e', belly: '#facc15', wing: '#3b82f6' },
-  { id: 'meerkat', g: 'f', name: 'סוריקטה', kind: 'meerkat', s: .95, top: '#c99a5e', belly: '#ecd2a4' }
+  { id: 'meerkat', g: 'f', name: 'סוריקטה', kind: 'meerkat', s: .95, top: '#c99a5e', belly: '#ecd2a4' },
+  // only reachable through the alpaca potion
+  { id: 'alpaca', img: 'assets/avatars/alpaca', g: 'f', hidden: true, name: 'אלפקה', kind: 'animal', s: .95, fy: .07, top: '#f3e6cc' }
 ];
 
 /* Swatches for "change details": shirt colour for people, fur colour for animals. */

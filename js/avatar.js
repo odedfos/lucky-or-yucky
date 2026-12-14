@@ -204,7 +204,7 @@
   const SLOT = {
     back: { x: 28, y: 112, w: 144, h: 150, a: 'xMidYMin' },
     body: { x: 50, y: 118, w: 100, h: 108, a: 'xMidYMid' },
-    feet: { x: 54, y: 232, w: 92, h: 40, a: 'xMidYMax' },
+    feet: { x: 54, y: 214, w: 92, h: 60, a: 'xMidYMax' },
     head: { x: 52, y: -6, w: 96, h: 58, a: 'xMidYMax' },
     face: { x: 64, y: 66, w: 72, h: 36, a: 'xMidYMid' },
     hand: { x: 124, y: 168, w: 64, h: 64, a: 'xMidYMid' },
@@ -224,14 +224,43 @@
     'kick-scooter': { x: 30, y: 168, w: 140, h: 110 },
     'banana-costume': { x: 40, y: 100, w: 120, h: 164 },
     'disguise-glasses': { x: 62, y: 58, w: 76, h: 58 },
-    'snorkel-mask': { x: 58, y: 58, w: 86, h: 72, a: 'xMidYMin' }
+    'snorkel-mask': { x: 58, y: 58, w: 86, h: 72, a: 'xMidYMin' },
+    'holey-socks': { x: 62, y: 200, w: 76, h: 74 }
   };
+  /* Items drawn from pieces placed around the face: each piece's point (hx, hy) in its picture
+     lands on a point of the character, and the piece is w wide.
+     layer: behind = behind the head, over = over the body and arms, face, hood = over the head. */
+  const PARTS = {
+    'bunny-pajamas': [
+      { src: 'assets/items/parts/bunny-body.png', r: .984, layer: 'over', hx: .5, hy: 0, code: { x: 100, y: 114, w: 150 }, bmp: { x: 0, y: .31, w: 1.6 } },
+      { src: 'assets/items/parts/bunny-hood.png', r: .765, layer: 'hood', hx: .492, hy: .73, code: { x: 100, y: 84, w: 178 }, bmp: { x: 0, y: .2, w: 1.75 } }
+    ],
+    'astronaut-helmet': [
+      { src: 'assets/items/parts/helmet-glass.png', r: 1.053, layer: 'hood', hx: .398, hy: .5, code: { x: 100, y: 84, w: 157 }, bmp: { x: 0, y: .19, w: 1.45 } }
+    ],
+    'baby-bonnet': [
+      { src: 'assets/items/clothes/baby-bonnet.png', r: 1.254, layer: 'behind', hx: .45, hy: .4, code: { x: 100, y: 80, w: 116 }, bmp: { x: 0, y: .17, w: 1.15 } }
+    ],
+    'vr-headset': [
+      { src: 'assets/items/toys/vr-headset.png', r: .875, layer: 'face', hx: .38, hy: .6, code: { x: 100, y: 84, w: 100 }, bmp: { x: 0, y: .225, w: 1.05 } }
+    ]
+  };
+  // the pieces of worn items that go in one layer; at(p) gives {x, y, w} in drawing units
+  function partsSVG(layer, w, at) {
+    let out = '';
+    for (const id of Object.values(w || {})) for (const p of PARTS[id] || []) {
+      if (p.layer !== layer) continue;
+      const t = at(p), h = t.w * p.r;
+      out += `<image href="${p.src}" x="${t.x - p.hx * t.w}" y="${t.y - p.hy * h}" width="${t.w}" height="${h}" preserveAspectRatio="none"/>`;
+    }
+    return out;
+  }
   L.SLOT = SLOT;
 
   function slotImg(slot, id, S = SLOT, O = OVERRIDE) {
     if (!id) return '';
     const it = L.ITEMS.find(i => i.id === id);
-    if (!it) return '';
+    if (!it || PARTS[id]) return '';
     const b = Object.assign({}, S[slot], O[id] || {});
     return `<image href="${it.img}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" preserveAspectRatio="${b.a} meet"/>`;
   }
@@ -242,14 +271,14 @@
 
   /* ---------- characters drawn as pictures (four poses each) ---------- */
   function bitmapSVG(c, cfg) {
-    const s = c.s, T = 36, H = 234, W = H * ((L.AVAR || {})[c.id] || .36), cx = 100;
+    const s = c.s, T = 36, H = 234, W = H * ((L.AVAR || {})[c.id] || .36), cx = 100, dy = c.fy || 0;   // dy: how much lower the eyes sit
     const B = (x, y, w, h, a) => Object.assign({ x: cx + x * W, y: T + y * H, w: w * W, h: h * H }, a ? { a } : {});
     const S = {
       back: B(-.9, .36, 1.8, .6, 'xMidYMin'),
       body: B(-.62, .37, 1.24, .32, 'xMidYMid'),
-      feet: B(-.6, .86, 1.2, .15, 'xMidYMax'),
+      feet: B(-.7, .8, 1.4, .21, 'xMidYMax'),
       head: B(-.62, -.2, 1.24, .24, 'xMidYMax'),
-      face: B(-.5, .17, 1, .12, 'xMidYMid'),
+      face: B(-.5, .17 + dy, 1, .12, 'xMidYMid'),
       hand: { x: cx + .45 * W - 30, y: T + .6 * H - 30, w: 60, h: 60, a: 'xMidYMid' },
       neck: B(-.25, .33, .5, .22, 'xMidYMin'),
       ride: SLOT.ride
@@ -258,17 +287,20 @@
       tutu: B(-.8, .58, 1.6, .2),
       'baby-bonnet': B(-.66, -.04, 1.32, .34),
       'gold-suit': B(-.7, .36, 1.4, .36), 'bunny-pajamas': B(-.75, .36, 1.5, .5), 'reindeer-sweater': B(-.7, .36, 1.4, .34),
-      'banana-costume': B(-.85, .3, 1.7, .66), 'disguise-glasses': B(-.55, .12, 1.1, .2), 'snorkel-mask': B(-.6, .12, 1.2, .26, 'xMidYMin')
+      'banana-costume': B(-.85, .3, 1.7, .66), 'disguise-glasses': B(-.55, .12 + dy, 1.1, .2), 'snorkel-mask': B(-.6, .12 + dy, 1.2, .26, 'xMidYMin'),
+      'holey-socks': B(-.6, .73, 1.2, .28)
     });
+    const at = p => ({ x: cx + p.bmp.x * W, y: T + (p.bmp.y + (p.layer === 'over' ? 0 : dy)) * H, w: p.bmp.w * W });
     const w = cfg.worn || {};
     const hue = cfg.tint ? `style="filter:hue-rotate(${(parseInt(cfg.tint.slice(1), 16) % 300) + 40}deg) saturate(1.3)"` : '';
     const pose = (f, cls) => `<image class="f ${cls}" href="${c.img}/${f}.png" x="${cx - W / 2}" y="${T}" width="${W}" height="${H}" preserveAspectRatio="xMidYMax meet"/>`;
-    const fy = T + .22 * H;
+    const fy = T + (.22 + dy) * H;
     const soot = cfg.soot ? `<g class="soot">
         <circle cx="${cx - .2 * W}" cy="${fy}" r="${.13 * W}" fill="#222" opacity=".55"/><circle cx="${cx + .18 * W}" cy="${fy + .08 * H}" r="${.15 * W}" fill="#222" opacity=".5"/>
         <path d="M${cx - .3 * W} ${T + 6} l-8 -12 M${cx} ${T} v-14 M${cx + .3 * W} ${T + 6} l8 -12" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>` : '';
     return { s, S, O, w, body: `
     <g class="slot" data-s="back">${slotImg('back', w.back, S, O)}</g>
+    ${partsSVG('behind', w, at)}
     <g class="pose" ${hue}>
       ${pose('neutral', 'f-neutral f-chew')}${pose('happy', 'f-happy')}${pose('gross', 'f-gross f-burp f-spicy')}${pose('sad', 'f-sad f-shock')}
     </g>
@@ -276,18 +308,19 @@
     ${soot}
     <g class="slot" data-s="feet">${slotImg('feet', w.feet, S, O)}</g>
     <g class="slot" data-s="body">${slotImg('body', w.body, S, O)}</g>
+    ${partsSVG('over', w, at)}
     <g class="slot" data-s="neck">${slotImg('neck', w.neck, S, O)}</g>
-    <g class="slot" data-s="face">${slotImg('face', w.face, S, O)}</g>
-    <g class="slot" data-s="head">${slotImg('head', w.head, S, O)}</g>
+    <g class="slot" data-s="face">${slotImg('face', w.face, S, O)}${partsSVG('face', w, at)}</g>
+    <g class="slot" data-s="head">${slotImg('head', w.head, S, O)}${partsSVG('hood', w, at)}</g>
     <g class="slot" data-s="hand">${slotImg('hand', w.hand, S, O)}</g>
     ${['back', 'body', 'neck', 'feet', 'head', 'face', 'hand'].map(k => slotBox(k, S)).join('')}
-    <ellipse class="mouth-anchor" cx="${cx}" cy="${T + .32 * H}" rx="6" ry="6" fill="none"/>` };
+    <ellipse class="mouth-anchor" cx="${cx}" cy="${T + (.32 + dy) * H}" rx="6" ry="6" fill="none"/>` };
   }
 
   L.charById = id => L.CHARS.find(c => c.id === id) || L.CHARS[0];
 
   L.avatarSVG = function (cfg) {
-    const c = L.charById(cfg.char);
+    const c = L.charById(cfg.form || cfg.char);
     if (c.img) return wrapSVG(c, bitmapSVG(c, cfg));
     const col = cfg.tint || cfg.color || c.top;
     const eyes = c.kind === 'meerkat' ? '#ffffff' : '#2b2b2b';
@@ -297,6 +330,7 @@
             : animal(c, col, eyes);
     const s = c.s, hs = s < .8 ? 1.2 : s < .95 ? 1.1 : 1;
     const w = cfg.worn || {};
+    const cat = p => p.code;
     const soot = cfg.soot ? `<g class="soot">
         <circle cx="82" cy="70" r="12" fill="#222" opacity=".55"/><circle cx="118" cy="96" r="14" fill="#222" opacity=".5"/>
         <circle cx="96" cy="58" r="9" fill="#222" opacity=".45"/>
@@ -307,20 +341,22 @@
     <g class="slot" data-s="back">${slotImg('back', w.back)}</g>
     ${p.tail}
     ${p.legs}
-    <g class="slot" data-s="feet">${slotImg('feet', w.feet)}</g>
     ${p.torso}
+    <g class="slot" data-s="feet">${slotImg('feet', w.feet)}</g>
     <g class="slot" data-s="body">${slotImg('body', w.body)}</g>
     <g class="slot" data-s="neck">${slotImg('neck', w.neck)}</g>
     ${p.arms}
+    ${partsSVG('over', w, cat)}
     <g transform="translate(100 122) scale(${hs}) translate(-100 -122)">
      <g class="head">
+      ${partsSVG('behind', w, cat)}
       ${p.headBack}
       ${p.head}
       ${p.faces}
       ${p.headFront}
       ${soot}
-      <g class="slot" data-s="face">${slotImg('face', w.face)}</g>
-      <g class="slot" data-s="head">${slotImg('head', w.head)}</g>
+      <g class="slot" data-s="face">${slotImg('face', w.face)}${partsSVG('face', w, cat)}</g>
+      <g class="slot" data-s="head">${slotImg('head', w.head)}${partsSVG('hood', w, cat)}</g>
       ${slotBox('face')}${slotBox('head')}
       <ellipse class="mouth-anchor" cx="100" cy="108" rx="6" ry="6" fill="none"/>
      </g>
