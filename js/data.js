@@ -4,7 +4,8 @@ window.LOY = window.LOY || {};
 /*
   type:  good | bad | silly
   d:     change to the mood meter (0–100)
-  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion | monster | mouse | alpaca | grow | shrink
+  act:   eat | drink | wear | ride | hold | bomb | slip | spicy | potion | monster | mouse | alpaca | grow | shrink | fly
+  place: for fly – the place (assets/bg/places/<place>-w/-t.webp) the ticket takes you to
   slot:  for wear/hold: head | face | body | back | feet | hand
   size:  1 small, 2 medium, 3 big      (hint: container size)
   wt:    1 light, 2 normal, 3 heavy    (hint: container sinks / floats)
@@ -137,6 +138,11 @@ LOY.ITEMS = [
   { id: 'alpaca-potion', cat: 'misc', name: 'שיקוי אלפקה',   type: 'silly', d: 1,   act: 'alpaca',             size: 1, wt: 1, tags: ['slosh', 'fragile'], line: 'מה?! הפכתי לאלפקה!' },
   { id: 'grow-mushroom', cat: 'misc', name: 'פטריית ענק',   type: 'good',  d: 7,   act: 'grow',               size: 2, wt: 1, tags: [], line: ['אני ענק!', 'אני ענקית!'] },
   { id: 'shrink-pill',  cat: 'misc', name: 'גלולה מכווצת',  type: 'silly', d: -3,  act: 'shrink',             size: 1, wt: 1, tags: ['rattle'], line: ['אני קטנטן!', 'אני קטנטנה!'] },
+  { id: 'ticket-paris', cat: 'misc', name: 'טיסה לפריז',      type: 'good', d: 12,  act: 'fly', place: 'paris',       size: 1, wt: 1, tags: [], line: 'בונז׳ור! קרואסון בבקשה!' },
+  { id: 'ticket-seychelles', cat: 'misc', name: 'טיסה לאיי סיישל', type: 'good', d: 14, act: 'fly', place: 'seychelles', size: 1, wt: 1, tags: [], line: ['איי סיישל! אני לא חוזר הביתה!', 'איי סיישל! אני לא חוזרת הביתה!'] },
+  { id: 'ticket-usa',   cat: 'misc', name: 'טיסה לארצות הברית', type: 'good', d: 11, act: 'fly', place: 'usa',         size: 1, wt: 1, tags: [], line: 'הלו ניו יורק! איפה הנקניקיות?' },
+  { id: 'ticket-prison', cat: 'misc', name: 'כרטיס לכלא',     type: 'bad',  d: -12, act: 'fly', place: 'prison',      size: 1, wt: 1, tags: [], line: 'רגע, זו לא הייתה טיסה לפריז?!' },
+  { id: 'ticket-north-korea', cat: 'misc', name: 'טיסה לצפון קוריאה', type: 'bad', d: -13, act: 'fly', place: 'north-korea', size: 1, wt: 1, tags: [], line: 'אה... יש פה כרטיס חזור?' },
   { id: 'monster',      cat: 'misc', name: 'מפלצת ענקית',   type: 'bad',   d: -10, act: 'monster',            size: 3, wt: 3, tags: ['alive', 'claws'], line: 'הצילווו! היא רודפת אחריי!' },
   { id: 'mouse',        cat: 'misc', name: 'עכבר קטן',      type: 'silly', d: -4,  act: 'mouse',              size: 1, wt: 1, tags: ['alive', 'squeak'], line: 'עכבר!!! איייי! תורידו אותו!' },
   { id: 'chili-pepper', cat: 'misc', name: 'פלפל חריף',     type: 'bad',   d: -8,  act: 'spicy',              size: 1, wt: 1, tags: ['hot'],         line: 'חם! חם! חם! מים!' }
@@ -145,7 +151,8 @@ LOY.ITEMS = [
 LOY.ITEMS.forEach(it => {
   const dir = { food: 'food', ride: 'vehicles', wear: 'clothes', misc: 'misc', home: 'home', pet: 'pets', toy: 'toys' }[it.cat];
   it.img = 'assets/items/' + dir + '/' + it.id + (it.cat === 'home' ? '.webp' : '.png');
-  if (it.cat === 'home') { it.bgw = 'assets/bg/places/' + it.id + '-w.webp'; it.bgt = 'assets/bg/places/' + it.id + '-t.webp'; }
+  const place = it.cat === 'home' ? it.id : it.place;
+  if (place) { it.bgw = 'assets/bg/places/' + place + '-w.webp'; it.bgt = 'assets/bg/places/' + place + '-t.webp'; }
   if (it.act === 'ride') it.slot = 'ride';
   if (it.act === 'pet') it.slot = 'pet';
 });

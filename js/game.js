@@ -54,7 +54,7 @@
   }
   const preloaded = new Set();
   function preloadPlace(it) {
-    if (it.act !== 'home' || preloaded.has(it.id)) return;
+    if (!it.bgw || preloaded.has(it.id)) return;
     preloaded.add(it.id);
     const wide = matchMedia('(min-width:860px) and (min-aspect-ratio:4/3)').matches;
     new Image().src = wide ? it.bgw : it.bgt;
@@ -431,6 +431,8 @@
       await monsterChase(it, prizeEl, av, line);
     } else if (it.act === 'mouse') {
       await mouseScare(it, prizeEl, av, line);
+    } else if (it.act === 'fly') {
+      await flyAway(it, prizeEl, av, line);
     } else if (it.act === 'home') {
       // the picture grows to fill the screen, then becomes the new background
       const full = { left: 0, top: 0, width: innerWidth, height: innerHeight };
@@ -476,6 +478,35 @@
       { scale: String(mid(from, to, .8)), offset: .65 }, { scale: String(mid(from, to, .7)), offset: .78 }, { scale: String(to) }
     ], { duration: T(1100), easing: 'ease-in-out' }).finished;
     av.style.scale = to === 1 ? '' : String(to);
+  }
+
+  /* ---------- flight tickets ---------- */
+  // the ticket goes to the hand, a plane picks the avatar up, and it lands in the new place
+  async function flyAway(it, prizeEl, av, line) {
+    const ticket = await fly(prizeEl, L.anchorRect(av, 'hand'), { ms: 700 });
+    setFace(av, it.type === 'good' ? 'happy' : 'shock'); L.sfx(it.type === 'good' ? 'good' : 'tick');
+    await wait(T(600));
+    ticket.remove();
+    const a = av.getBoundingClientRect(), aCx = a.left + a.width / 2, aCy = a.top + a.height * .5;
+    const pw = Math.min(innerWidth * .45, 380), ph = pw * L.AR.plane;
+    const plane = sprite('assets/fx/plane.png', innerWidth + pw / 2 + 20, aCy, pw, ph);   // the picture faces left
+    const D = T(1700), dist = innerWidth + pw + 40;
+    L.sfx('plane');
+    const run = plane.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dist}px)` }], { duration: D, easing: 'linear', fill: 'forwards' });
+    // the avatar boards when the plane reaches it
+    setTimeout(() => av.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.3) translateY(-40px)' }], { duration: T(250), fill: 'forwards' }),
+      D * Math.max(0, Math.min(1, (innerWidth + pw / 2 + 20 - aCx) / dist)) - T(120));
+    await run.finished;
+    plane.remove();
+    // the new place, and the avatar steps out
+    st.home = it.id;
+    setPlace($('s-game'), it);
+    await wait(T(250));
+    av.getAnimations().forEach(x => x.cancel());
+    await anim(av, [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 1, transform: 'translateY(6px)', offset: .7 }, { opacity: 1, transform: 'translateY(0)' }], 450);
+    av.getAnimations().forEach(x => x.cancel());
+    if (it.type === 'good') { setFace(av, 'happy'); setAnim(av, 'hop'); setFx(av, ['sparkle']); L.sfx('good'); say(line, 'good'); }
+    else { setFace(av, 'sad'); setAnim(av, 'slump'); setFx(av, ['cloud']); L.sfx('bad'); say(line, 'bad'); }
   }
 
   /* ---------- monster & mouse ---------- */
