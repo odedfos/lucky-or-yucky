@@ -672,6 +672,62 @@
     L.sfx(m >= 40 ? 'fanfare' : 'sadEnd');
   }
 
+  /* ---------- share with a QR code ---------- */
+  // A styled QR: round dots, rounded finder eyes and a gift in the middle.
+  // Error correction H keeps it readable with the gift covering the centre.
+  function qrSVG(text) {
+    const q = qrcode(0, 'H'); q.addData(text); q.make();
+    const n = q.getModuleCount(), m = 4, S = n + m * 2;
+    const eye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    const hole = Math.round(n * .22) | 1, h0 = (n - hole) / 2;          // clear square for the gift
+    const inHole = (r, c) => r >= h0 - .5 && r < h0 + hole - .5 && c >= h0 - .5 && c < h0 + hole - .5;
+    let dots = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (!q.isDark(r, c) || eye(r, c) || inHole(r, c)) continue;
+      dots += `<rect x="${c + m + .03}" y="${r + m + .03}" width=".94" height=".94" rx=".3"/>`;
+    }
+    const eyes = [[0, 0], [0, n - 7], [n - 7, 0]].map(([r, c]) => {
+      const x = c + m, y = r + m;
+      return `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.9" fill="none" stroke="url(#lyq-g)" stroke-width="1"/>
+        <rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="1" fill="#3a0c15"/>`;
+    }).join('');
+    const gs = hole + .6, gx = m + h0 - .3, gy = m + h0 - .3, u = gs / 10;   // gift, drawn on a 10x10 grid
+    const gift = `<g transform="translate(${gx} ${gy}) scale(${u})">
+      <rect x=".2" y=".2" width="9.6" height="9.6" rx="2.4" fill="#fff8ec"/>
+      <rect x="1.6" y="4.2" width="6.8" height="4.6" rx=".7" fill="#e0344f"/>
+      <rect x="1.1" y="3" width="7.8" height="1.8" rx=".6" fill="#ff4d68"/>
+      <rect x="4.35" y="3" width="1.3" height="5.8" fill="#f2b632"/>
+      <path d="M5 3C3.6 1 1.8 1.4 2.4 2.5 2.8 3.1 4 3 5 3Zm0 0c1.4-2 3.2-1.6 2.6-.5C7.2 3.1 6 3 5 3Z" fill="#f2b632" stroke="#c98a12" stroke-width=".25"/>
+    </g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" shape-rendering="geometricPrecision">
+      <defs><linearGradient id="lyq-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#9b1a36"/><stop offset=".55" stop-color="#5b1230"/><stop offset="1" stop-color="#3a0c15"/>
+      </linearGradient></defs>
+      <rect width="${S}" height="${S}" fill="#fff8ec"/>
+      <g fill="url(#lyq-g)">${dots}</g>${eyes}${gift}</svg>`;
+  }
+  let qrDone = '';
+  function openQR() {
+    L.sfx('tap');
+    const url = shareUrl();
+    if (qrDone !== url) { $('qr-code').innerHTML = qrSVG(url); $('qr-url').textContent = url; qrDone = url; }
+    $('b-qr-copy').textContent = 'העתקת הקישור';
+    $('qr').showModal();
+  }
+  $('b-qr1').onclick = openQR;
+  $('b-qr2').onclick = openQR;
+  $('b-qr-x').onclick = () => $('qr').close();
+  $('qr').addEventListener('click', e => { if (e.target === $('qr')) $('qr').close(); });
+  $('b-qr-copy').onclick = async () => {
+    const url = shareUrl(), b = $('b-qr-copy');
+    try { await navigator.clipboard.writeText(url); b.textContent = 'הקישור הועתק ✓'; }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents($('qr-url'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      b.textContent = 'סמנו והעתיקו את הקישור';
+    }
+  };
+
   /* ---------- album ---------- */
   function openAlbum() {
     const got = store.get('album', []);
